@@ -1,0 +1,49 @@
+# Send Them a Mission
+
+Turn any favour into a game quest.
+
+![screenshot](docs/screenshot.png)
+
+Write a mission for a friend, partner, family member or teammate — title,
+briefing, location, time limit, difficulty, hearts. Send the link. They open
+it, get the briefing, hit **Accept** and the clock starts.
+
+The sender watches it happen live: opened, accepted, countdown, reactions,
+proof photo, complete/failed. No account for anyone.
+
+## Features
+
+- 18 preset dares (trending / friend / partner / family / team) + custom
+- English + বাংলা, language travels inside the link
+- Live tracking, reactions, proof photo, result card PNG
+- Map pin with distance, daily dare + streak, group missions, rematch
+- Mission history, global sent/completed counters
+- PWA, works offline after first visit
+
+## Run locally
+
+```bash
+npm run serve
+# http://localhost:8000
+```
+
+Without Firebase config it runs in demo live mode (syncs across tabs on the
+same device). For real two-phone sync, set up Firestore — see
+[SETUP_LIVE.md](SETUP_LIVE.md). The web config in `js/firebase-config.js`
+is public by design; the Firestore rules are the security.
+
+## Deploy
+
+Static hosting is enough (GitHub Pages / Netlify / Vercel configs included).
+For GitHub Pages: push to a public repo, then Settings → Pages →
+Deploy from a branch → `main` / `(root)`.
+
+## Tests
+
+```bash
+npm test
+```
+
+## License
+
+MIT
