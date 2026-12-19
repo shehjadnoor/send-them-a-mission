@@ -1,0 +1,179 @@
+// live sync over firestore REST, demo mode without config
+import { FIREBASE_CONFIG } from "./firebase-config.js?v=9";
+
+export const liveMode = FIREBASE_CONFIG?.apiKey ? "firebase" : "demo";
+
+const BASE = `https://firestore.googleapis.com/v1/projects/${FIREBASE_CONFIG.projectId}/databases/(default)/documents`;
+
+// plain js value -> firestore REST value
+function enc(v) {
+  if (v === null || v === undefined) return { nullValue: null };
+  if (typeof v === "string") return { stringValue: v };
+  if (typeof v === "boolean") return { booleanValue: v };
+  if (typeof v === "number") return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+  if (Array.isArray(v)) return { arrayValue: { values: v.map(enc) } };
+  return { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, enc(x)])) } };
+}
+function dec(v) {
+  if (!v) return null;
+  if ("nullValue" in v) return null;
+  if ("stringValue" in v) return v.stringValue;
+  if ("booleanValue" in v) return v.booleanValue;
+  if ("integerValue" in v) return Number(v.integerValue);
+  if ("doubleValue" in v) return v.doubleValue;
+  if ("arrayValue" in v) return (v.arrayValue.values || []).map(dec);
+  if ("mapValue" in v) return Object.fromEntries(
+    Object.entries(v.mapValue.fields || {}).map(([k, x]) => [k, dec(x)]));
+  return null;
+}
+const encFields = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, enc(v)]));
+const decFields = (f) => Object.fromEntries(Object.entries(f || {}).map(([k, v]) => [k, dec(v)]));
+
+async function fsFetch(path, options = {}) {
+  const res = await fetch(`${BASE}${path}`, {
+    ...options,
+    headers: { "Content-Type": "application/json" },
+  });
+  if (!res.ok) throw new Error(`firestore ${res.status}`);
+  return res.json();
+}
+
+const channel = "BroadcastChannel" in window ? new BroadcastChannel("send-them-a-mission") : null;
+const localKey = (id) => `live-mission-${id}`;
+
+export function newLiveId() {
+  // link id is the only key, keep it unguessable
+  const bytes = crypto.getRandomValues(new Uint8Array(12));
+  return [...bytes].map((b) => b.toString(36).padStart(2, "0")).join("").slice(0, 20);
+}
+
+export async function createLiveMission(mission) {
+  const id = newLiveId();
+  const record = { id, mission, status: "sent", createdAt: Date.now(), deadline: null, proof: "", reactions: [] };
+  if (liveMode === "firebase") {
+    await fsFetch(`/missions?documentId=${id}`, {
+      method: "POST",
+      body: JSON.stringify({ fields: encFields(record) }),
+    });
+  } else {
+    localStorage.setItem(localKey(id), JSON.stringify(record));
+    channel?.postMessage({ id });
+  }
+  bumpCounter("sent");
+  return record;
+}
+
+export async function updateLive(id, patch) {
+  if (liveMode === "firebase") {
+    const mask = Object.keys(patch).map((k) => `updateMask.fieldPaths=${k}`).join("&");
+    await fsFetch(`/missions/${id}?${mask}`, {
+      method: "PATCH",
+      body: JSON.stringify({ fields: encFields(patch) }),
+    });
+    return;
+  }
+  const raw = localStorage.getItem(localKey(id));
+  if (!raw) return;
+  const record = { ...JSON.parse(raw), ...patch };
+  localStorage.setItem(localKey(id), JSON.stringify(record));
+  channel?.postMessage({ id });
+}
+
+export async function getLive(id) {
+  if (liveMode === "firebase") {
+    try {
+      const doc = await fsFetch(`/missions/${id}`);
+      return decFields(doc.fields);
+    } catch {
+      return null;
+    }
+  }
+  const raw = localStorage.getItem(localKey(id));
+  return raw ? JSON.parse(raw) : null;
+}
+
+export function subscribeLive(id, onChange) {
+  if (liveMode === "firebase") {
+    let last = "";
+    let stopped = false;
+    const poll = async () => {
+      const record = await getLive(id);
+      if (record && !stopped) {
+        const key = JSON.stringify(record);
+        if (key !== last) { last = key; onChange(record); }
+      }
+    };
+    poll();
+    const timer = setInterval(poll, 2000);
+    return () => { stopped = true; clearInterval(timer); };
+  }
+  const emit = async () => {
+    const record = await getLive(id);
+    if (record) onChange(record);
+  };
+  const onMsg = (e) => { if (e.data?.id === id) emit(); };
+  const onStorage = (e) => { if (e.key === localKey(id)) emit(); };
+  channel?.addEventListener("message", onMsg);
+  window.addEventListener("storage", onStorage);
+  emit();
+  return () => {
+    channel?.removeEventListener("message", onMsg);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+// counters
+const countersKey = "stm-counters";
+function localCounters() {
+  try { return JSON.parse(localStorage.getItem(countersKey)) || { sent: 0, completed: 0 }; }
+  catch { return { sent: 0, completed: 0 }; }
+}
+export async function bumpCounter(kind) {
+  if (liveMode === "firebase") {
+    try {
+      await fsFetch(":commit", {
+        method: "POST",
+        body: JSON.stringify({
+          writes: [{
+            transform: {
+              document: `projects/${FIREBASE_CONFIG.projectId}/databases/(default)/documents/counters/global`,
+              fieldTransforms: [{ fieldPath: kind, increment: { integerValue: "1" } }],
+            },
+          }],
+        }),
+      });
+    } catch { /* counters are best-effort */ }
+    return;
+  }
+  const c = localCounters();
+  c[kind] = (c[kind] || 0) + 1;
+  localStorage.setItem(countersKey, JSON.stringify(c));
+  channel?.postMessage({ counters: true });
+}
+export function subscribeCounters(onChange) {
+  if (liveMode === "firebase") {
+    let stopped = false;
+    const poll = async () => {
+      try {
+        const doc = await fsFetch("/counters/global");
+        const d = decFields(doc.fields);
+        if (!stopped) onChange({ sent: d.sent || 0, completed: d.completed || 0 });
+      } catch {
+        if (!stopped) onChange({ sent: 0, completed: 0 });
+      }
+    };
+    poll();
+    const timer = setInterval(poll, 5000);
+    return () => { stopped = true; clearInterval(timer); };
+  }
+  const emit = () => onChange(localCounters());
+  const onMsg = (e) => { if (e.data?.counters) emit(); };
+  const onStorage = (e) => { if (e.key === countersKey) emit(); };
+  channel?.addEventListener("message", onMsg);
+  window.addEventListener("storage", onStorage);
+  emit();
+  return () => {
+    channel?.removeEventListener("message", onMsg);
+    window.removeEventListener("storage", onStorage);
+  };
+}
