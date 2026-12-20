@@ -321,3 +321,10 @@ footer { text-align: center; }
 @media (max-width: 640px) {
   .stats > div span { font-size: 10px; letter-spacing: .4px; overflow-wrap: anywhere; }
 }
+#toast { opacity: 0; pointer-events: none; }
+#toast.show { opacity: 1; }
+.meta-grid strong.stars { display: block; font-size: 15px; overflow-wrap: normal; word-break: keep-all; }
+@media (max-width: 640px) {
+  .head-actions #newMissionBtn { flex: 1 1 100%; }
+}
+.meta-grid strong span { display: inline; font-size: 15px; letter-spacing: 1px; text-transform: none; margin: 0; }
