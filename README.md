@@ -15,7 +15,7 @@ proof photo, complete/failed. No account for anyone.
 
 ## Features
 
-- 18 preset dares (trending / friend / partner / family / team) + custom
+- 50 preset dares (trending / friend / partner / family / team) + custom
 - English + বাংলা, language travels inside the link
 - Short share links, live tracking, reactions, mirrored countdown
 - Sender approves or rejects the proof (photo, text, or trust mode)
