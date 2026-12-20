@@ -1,6 +1,6 @@
-import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm } from "./mission.js?v=37";
+import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm } from "./mission.js?v=38";
 
-import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile, sha256Hex, newSenderKey } from "./live.js?v=37";
+import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile, sha256Hex, newSenderKey } from "./live.js?v=38";
 const $ = (id) => document.getElementById(id);
 // escape user text before it goes into innerHTML
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g,
@@ -83,7 +83,7 @@ const STR = {
     cloudSave: "Save to cloud", restoreCode: "Restore with code", cloudRestore: "Restore",
     cloudSaved: (code) => `Your recovery code: ${code} — screenshot it, it restores everything on a new phone.`,
     cloudRestored: "Profile restored!", cloudNotFound: "Code not found",
-    cloudSaveFailed: "Cloud save failed — check connection / rules", actionFailed: "That did not go through — check connection and try again",
+    cloudSaveFailed: "Cloud save failed — check connection / rules", actionFailed: "That did not go through — check connection and try again", actionKeyFailed: "That did not go through — this browser's sender key does not match. Refresh and try once; if it still fails, this mission cannot be approved from here.",
   },
   bn: {
     appTitle: "মিশন পাঠাও", tagline: "যেকোনো কাজকে গেমের মিশন বানিয়ে ফেল।",
@@ -157,7 +157,7 @@ const STR = {
     cloudSave: "ক্লাউডে সেভ কর", restoreCode: "কোড দিয়ে ফিরিয়ে আন", cloudRestore: "ফিরিয়ে আন",
     cloudSaved: (code) => `তোর রিকভারি কোড: ${code} — স্ক্রিনশট নিয়ে রাখ, নতুন ফোনে সব ফিরে আসবে।`,
     cloudRestored: "প্রোফাইল ফিরে আসছে!", cloudNotFound: "কোডটা পাওয়া যায় নাই",
-    cloudSaveFailed: "ক্লাউডে সেভ হয় নাই — নেট / রুলস চেক কর", actionFailed: "হয় নাই — নেট চেক করে আবার চেষ্টা কর",
+    cloudSaveFailed: "ক্লাউডে সেভ হয় নাই — নেট / রুলস চেক কর", actionFailed: "হয় নাই — নেট চেক করে আবার চেষ্টা কর", actionKeyFailed: "হয় নাই — এই ব্রাউজারের sender key মিলতেছে না। রিফ্রেশ করে আরেকবার চেষ্টা কর, তাও না হইলে এই মিশনটা এখান থেকে অ্যাপ্রুভ করা যাবে না।",
   },
 };
 let lang = "en";
@@ -339,6 +339,7 @@ function renderHistory() {
   }
 }
 let trackTick = null;
+let senderBusy = false;
 function startTracking(id) {
   $("tracking").hidden = false;
   $("trackEmpty").hidden = true;
@@ -355,6 +356,7 @@ function startTracking(id) {
     }
     currentLive = record;
     $("validateBox").hidden = record.status !== "pending";
+    $("approveBtn").disabled = senderBusy;
     $("tabTrack").textContent = t("tabTrack") + (record.status === "pending" ? " ●" : "");
     let proofText = record.proofText || "";
     if (!proofText) {
@@ -572,28 +574,58 @@ function initCreator() {
   // approve / reject / cancel
   // sender-only actions prove the key and rotate it, so a key seen in
   // the doc after one action is already useless
-  const senderPatch = async () => {
-    let key = "";
-    try {
+  const senderAction = async (makePatch) => {
+    const id = currentLive.id;
+    const load = () => {
       const hist = JSON.parse(localStorage.getItem("stm-history") || "[]");
-      key = hist.find((x) => x.id === currentLive.id)?.senderKey || "";
-    } catch { /* ignore */ }
-    if (!key) return { patch: {}, commit: () => {} };
-    const nextKey = newSenderKey();
-    // rotate the stored key only after the update succeeds, otherwise
-    // one failed tap (safari network hiccup) locks the sender out forever
-    const commit = () => {
-      try {
-        const hist = JSON.parse(localStorage.getItem("stm-history") || "[]");
-        const item = hist.find((x) => x.id === currentLive.id);
-        if (item) { item.senderKey = nextKey; localStorage.setItem("stm-history", JSON.stringify(hist)); }
-      } catch { /* ignore */ }
+      return { hist, item: hist.find((x) => x.id === id) };
     };
-    return { patch: { senderKey: key, senderHash: await sha256Hex(nextKey) }, commit };
+    const save = (hist) => {
+      try { localStorage.setItem("stm-history", JSON.stringify(hist)); } catch { /* ignore */ }
+    };
+    let keys = [];
+    try {
+      const { item } = load();
+      keys = [...new Set([item?.senderKey, item?.senderNextKey].filter(Boolean))];
+    } catch { /* ignore */ }
+    if (!keys.length) {
+      // no key on this browser, let the server say so plainly
+      await updateLive(id, makePatch());
+      return;
+    }
+    let lastErr = null;
+    for (const key of keys) {
+      const nextKey = newSenderKey();
+      // save both keys before sending: if the reply gets lost after the
+      // server applied it, the next tap can still prove the new key
+      try {
+        const { hist, item } = load();
+        if (item) { item.senderKey = key; item.senderNextKey = nextKey; save(hist); }
+      } catch { /* ignore */ }
+      try {
+        await updateLive(id, {
+          ...makePatch(), senderKey: key, senderHash: await sha256Hex(nextKey),
+        });
+        try {
+          const { hist, item } = load();
+          if (item) { item.senderKey = nextKey; delete item.senderNextKey; save(hist); }
+        } catch { /* ignore */ }
+        return;
+      } catch (err) {
+        lastErr = err;
+        // 403 means it definitely did not apply, so the saved pending
+        // key is worth trying; anything else may have applied already
+        if (!String(err?.message || "").includes("403")) break;
+      }
+    }
+    throw lastErr || new Error("sender action failed");
   };
-  $("approveBtn").onclick = async (e) => {
-    if (!currentLive || e.currentTarget.disabled) return;
-    e.currentTarget.disabled = true;
+  const senderFail = (err) =>
+    toast(t(String(err?.message || "").includes("403") ? "actionKeyFailed" : "actionFailed"));
+  $("approveBtn").onclick = async () => {
+    if (!currentLive || senderBusy) return;
+    senderBusy = true;
+    $("approveBtn").disabled = true;
     try {
       const hist = JSON.parse(localStorage.getItem("stm-history") || "[]");
       const item = hist.find((x) => x.id === currentLive.id);
@@ -612,24 +644,27 @@ function initCreator() {
     } catch { /* ignore */ }
     // proof leaves the cloud once approved, so the link stops showing it
     try {
-      const sp = await senderPatch();
-      await updateLive(currentLive.id, { status: "complete", proof: "", proofText: "", ...sp.patch });
-      sp.commit();
-    } catch { e.currentTarget.disabled = false; toast(t("actionFailed")); return; }
+      await senderAction(() => ({ status: "complete", proof: "", proofText: "" }));
+    } catch (err) {
+      senderBusy = false;
+      $("approveBtn").disabled = false;
+      senderFail(err);
+      return;
+    }
+    senderBusy = false;
     bumpCounter("completed");
     ping();
   };
   $("rejectBtn").onclick = async () => {
-    if (!currentLive) return;
+    if (!currentLive || senderBusy) return;
+    senderBusy = true;
     try {
-      const sp = await senderPatch();
-      await updateLive(currentLive.id, {
+      await senderAction(() => ({
         status: "accepted", note: $("rejectNote").value.trim(),
         deadline: Date.now() + currentLive.mission.minutes * 60 * 1000,
-        ...sp.patch,
-      });
-      sp.commit();
-    } catch { toast(t("actionFailed")); return; }
+      }));
+    } catch (err) { senderBusy = false; senderFail(err); return; }
+    senderBusy = false;
     $("rejectNote").value = "";
   };
   $("trackProof").onclick = () => {
@@ -645,12 +680,12 @@ function initCreator() {
     toast(t("yourTurn", { from: mm.from, to: mm.to }));
   };
   $("cancelBtn").onclick = async () => {
-    if (!currentLive) return;
+    if (!currentLive || senderBusy) return;
+    senderBusy = true;
     try {
-      const sp = await senderPatch();
-      await updateLive(currentLive.id, { status: "cancelled", ...sp.patch });
-      sp.commit();
-    } catch { toast(t("actionFailed")); }
+      await senderAction(() => ({ status: "cancelled" }));
+    } catch (err) { senderFail(err); }
+    senderBusy = false;
   };
   // recent opponents
   const renderRecent = () => {
