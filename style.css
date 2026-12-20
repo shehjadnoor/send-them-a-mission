@@ -295,3 +295,5 @@ html[lang="bn"] .stats span { text-transform: none; letter-spacing: 0; font-size
   .stats > div { padding: 10px 6px; border-radius: 14px; }
   footer, .star-box { margin-bottom: 6px; }
 }
+footer { text-align: center; }
+.star-box { text-align: center; justify-content: center; }
