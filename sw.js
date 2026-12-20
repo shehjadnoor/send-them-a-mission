@@ -1,6 +1,6 @@
 // app shell cache
-const CACHE = "mission-v28";
-const FILES = ["./", "index.html", "style.css?v=28", "js/app.js?v=28", "js/mission.js?v=28", "favicon.svg", "manifest.webmanifest", "js/live.js?v=28", "js/firebase-config.js?v=28"];
+const CACHE = "mission-v30";
+const FILES = ["./", "index.html", "style.css?v=30", "js/app.js?v=30", "js/mission.js?v=30", "favicon.svg", "manifest.webmanifest", "js/live.js?v=30", "js/firebase-config.js?v=30"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
 });

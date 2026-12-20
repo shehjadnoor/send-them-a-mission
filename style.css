@@ -266,3 +266,5 @@ html[lang="bn"] .stats span { text-transform: none; letter-spacing: 0; font-size
 .stamp-mini.failed { color: var(--red); border-color: var(--red); }
 #trackProof { cursor: zoom-in; }
 .proof-label .hint { display: block; margin-top: 4px; }
+.proof-btns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 8px 0 4px; }
+.proof-btns button { padding: 12px 4px; font-size: 14px; }

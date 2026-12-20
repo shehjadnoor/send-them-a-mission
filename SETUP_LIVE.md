@@ -32,8 +32,8 @@ service cloud.firestore {
       // missions sent before sender keys existed have no hash to check
       function senderOk() {
         return !('senderHash' in resource.data)
-          || hashing.sha256(request.resource.data.get('senderKey', '').utf8()).toHexString()
-               == resource.data.senderHash;
+          || hashing.sha256(request.resource.data.get('senderKey', '')).toHexString().lower()
+               == resource.data.senderHash.lower();
       }
       // a clock can be set from the mission length, never stretched past it
       function deadlineOk() {

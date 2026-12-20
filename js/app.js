@@ -1,6 +1,6 @@
-import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm } from "./mission.js?v=28";
+import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm } from "./mission.js?v=30";
 
-import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile, sha256Hex, newSenderKey } from "./live.js?v=28";
+import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile, sha256Hex, newSenderKey } from "./live.js?v=30";
 const $ = (id) => document.getElementById(id);
 // escape user text before it goes into innerHTML
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g,
@@ -71,7 +71,7 @@ const STR = {
     statusExpired: "Mission expired", needProof: "Add the proof first", resubmit: "Resubmit proof", retry: "Retry", punishLabel: "Punishment dare if they give up (optional)",
     punishAccept: "Accept punishment", punishSkip: "Skip",
     punishOffer: (p) => `Punishment dare: ${p}`, punishDone: "Punishment accepted. Respect.",
-    revengeSend: "Send revenge mission", gaveUpCard: "GAVE UP", linkLoading: "Loading mission…", linkFailed: "Could not load this mission. Check your internet and retry — the link is fine.", levelNext: (xp) => `${xp} XP to next level`, winRate: (p,w,l) => `${p}% completed · ${w} done · ${l} gave up/failed`, videoTooBig: "Video too big (max ~450KB). Send a short clip or paste a video link as text proof.", proofHint: "Up to 4 photos, or one short video",
+    revengeSend: "Send revenge mission", gaveUpCard: "GAVE UP", linkLoading: "Loading mission…", linkFailed: "Could not load this mission. Check your internet and retry — the link is fine.", levelNext: (xp) => `${xp} XP to next level`, winRate: (p,w,l) => `${p}% completed · ${w} done · ${l} gave up/failed`, videoTooBig: "Video too big (max ~450KB). Send a short clip or paste a video link as text proof.", proofHint: "Up to 4 photos, or one short video", takePhoto: "📷 Take photo", recordVideo: "🎥 Record video", fromGallery: "🖼 Gallery",
     approvedText: (m) => `Approved! ${m.from} accepted your proof. Reward: ${m.reward}`,
     rejectedText: (note) => `Rejected: ${note || "not good enough, try again"}`,
     hofEmpty: "Nothing here yet. Send or accept a mission first.",
@@ -142,7 +142,7 @@ const STR = {
     statusExpired: "মিশনের সময় শেষ", needProof: "আগে প্রুফ দে", resubmit: "আবার প্রুফ পাঠা", retry: "আবার চেষ্টা কর", punishLabel: "হাল ছাড়লে শাস্তির ডেয়ার (ঐচ্ছিক)",
     punishAccept: "শাস্তি মেনে নিলাম", punishSkip: "বাদ দে",
     punishOffer: (p) => `শাস্তির ডেয়ার: ${p}`, punishDone: "শাস্তি মেনে নিছে। রেসপেক্ট।",
-    revengeSend: "শোধের মিশন পাঠা", gaveUpCard: "হাল ছাড়ছে", linkLoading: "মিশন লোড হচ্ছে…", linkFailed: "মিশনটা লোড হয় নাই। নেট চেক করে আবার চেষ্টা কর — লিংক ঠিক আছে।", levelNext: (xp) => `পরের লেভেলে ${bnDigits(xp)} XP বাকি`, winRate: (p,w,l) => `${bnDigits(p)}% শেষ · ${bnDigits(w)} ডান · ${bnDigits(l)} হাল ছাড়া/ফেইল`, videoTooBig: "ভিডিও বড় বেশি (সর্বোচ্চ ~৪৫০KB)। ছোট ক্লিপ দে, না হলে লেখা প্রুফে ভিডিও লিংক দে।", proofHint: "সর্বোচ্চ ৪টা ছবি, বা একটা ছোট ভিডিও",
+    revengeSend: "শোধের মিশন পাঠা", gaveUpCard: "হাল ছাড়ছে", linkLoading: "মিশন লোড হচ্ছে…", linkFailed: "মিশনটা লোড হয় নাই। নেট চেক করে আবার চেষ্টা কর — লিংক ঠিক আছে।", levelNext: (xp) => `পরের লেভেলে ${bnDigits(xp)} XP বাকি`, winRate: (p,w,l) => `${bnDigits(p)}% শেষ · ${bnDigits(w)} ডান · ${bnDigits(l)} হাল ছাড়া/ফেইল`, videoTooBig: "ভিডিও বড় বেশি (সর্বোচ্চ ~৪৫০KB)। ছোট ক্লিপ দে, না হলে লেখা প্রুফে ভিডিও লিংক দে।", proofHint: "সর্বোচ্চ ৪টা ছবি, বা একটা ছোট ভিডিও", takePhoto: "📷 ছবি তোল", recordVideo: "🎥 ভিডিও কর", fromGallery: "🖼 গ্যালারি",
     approvedText: (m) => `অ্যাপ্রুভ হইছে! ${m.from} প্রুফ মেনে নিছে। রিওয়ার্ড: ${m.reward}`,
     rejectedText: (note) => `হয় নাই: ${note || "আরেকবার চেষ্টা কর"}`,
     hofEmpty: "এখানে এখনো কিছু নাই। আগে একটা মিশন পাঠা বা অ্যাকসেপ্ট কর।",
@@ -793,7 +793,10 @@ function initReceiver(m, liveId = null, liveRecord = null) {
   const pt = m.proofType || "either";
   document.querySelector(".proof-label").hidden = pt === "none" || pt === "text";
   $("proofTextLabel").hidden = pt === "none" || pt === "photo";
-  $("proofInput").addEventListener("change", async (e) => {
+  $("camPhotoBtn").onclick = () => $("camPhotoInput").click();
+  $("camVideoBtn").onclick = () => $("camVideoInput").click();
+  $("galleryBtn").onclick = () => $("proofInput").click();
+  const onProofFiles = async (e) => {
     const files = [...(e.target.files || [])];
     if (!files.length) return;
     const video = files.find((f) => f.type.startsWith("video/"));
@@ -813,7 +816,10 @@ function initReceiver(m, liveId = null, liveRecord = null) {
     $("proofPreview").src = proofData;
     $("proofPreview").hidden = false;
     $("proofPreviewVideo").hidden = true;
-  });
+  };
+  for (const id of ["proofInput", "camPhotoInput", "camVideoInput"]) {
+    if (!$(id).dataset.bound) { $(id).dataset.bound = "1"; $(id).addEventListener("change", onProofFiles); }
+  }
   let state = null;
   try { state = JSON.parse(localStorage.getItem(key) || "null"); } catch { state = null; }
 
@@ -1281,7 +1287,7 @@ function renderHof() {
   $("hofName").textContent = p?.name || "—";
   $("hofAvatar").innerHTML = p?.photo ? `<img src="${esc(p.photo)}">` : esc(p?.avatar || "👤");
   $("hofStats").textContent =
-    `Lv.${level} · ${xp} XP · 🔥 ${streak} · ${t("sentTab")} ${sent.length} · ${t("receivedTab")} ${received.length} · ✓ ${wins.length}`;
+    `Lv.${level} · ${xp} XP · 🔥 ${streak} · ${t("sentTab")} ${sent.length} · ${t("receivedTab")} ${received.length} · ✓ ${wins.length} · 🏳️ ${losses.length}`;
   $("levelFill").style.width = `${xp % 100}%`;
   $("levelText").textContent = t("levelNext", 100 - (xp % 100));
   const finished = received.filter((x) => ["complete", "failed"].includes(x.status));
@@ -1356,7 +1362,7 @@ $("langEn").onclick = () => { setLang("en"); if (incoming) fillCard("recv", inco
 $("langBn").onclick = () => { setLang("bn"); if (incoming) fillCard("recv", incoming); };
 subscribeCounters((c) => {
   // keep the bar hidden until the numbers are worth showing
-  $("statsBar").style.display = c.sent >= 25 ? "" : "none";
+  $("statsBar").style.display = ""; // troy wants the visited count visible
   const fmt = (n) => lang === "bn" ? bnDigits(n) : String(n);
   $("statVisited").textContent = fmt(c.opened || 0);
   $("statSent").textContent = fmt(c.sent);
