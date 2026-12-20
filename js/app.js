@@ -1,6 +1,6 @@
-import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm } from "./mission.js?v=15";
+import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm } from "./mission.js?v=17";
 
-import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile } from "./live.js?v=15";
+import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile } from "./live.js?v=17";
 const $ = (id) => document.getElementById(id);
 const stars = (n) => "★".repeat(n) + "☆".repeat(5 - n);
 const starsHtml = (n) => `<span class="on">${"★".repeat(n)}</span><span class="off">${"☆".repeat(5 - n)}</span>`;
@@ -58,7 +58,7 @@ const STR = {
     statusSeen: "Opened — they are looking at it", streak: (n) => n ? `🔥 ${n} day streak` : "",
     distanceAway: (km) => `📍 ${km} away`, openMap: "Open in Maps",
     winner: (name) => `🏆 ${name} finished first`, joined: (name) => `${name} joined`,
-    statVisited: "visited", profile: "Profile", tabCreate: "Create", tabHof: "Hall of Fame",
+    statVisited: "visited", profile: "Profile", tabCreate: "Create", tabHof: "Hall of Fame", tabTrack: "Tracking", viewTracking: "View live tracking →", trackEmpty: "No mission yet. Send one, then watch it live here.", proofEither: "Photo or text", proofPhoto: "Photo only", proofTextOpt: "Text answer only", proofNone: "No proof, trust",
     trophies: "Trophies", sentTab: "Sent", receivedTab: "Received", badges: "Badges",
     proofType: "Proof needed", saveDare: "Save as my dare", approve: "Approve ✓", reject: "Reject ✗",
     cancelMission: "Cancel mission", proofText: "Your answer / proof text",
@@ -83,50 +83,50 @@ const STR = {
     location: "জায়গা", reward: "রিওয়ার্ড", forWho: "কার জন্য", timeLimit: "সময়",
     difficulty: "কতটা কঠিন", surprise: "র‍্যান্ডম দে", copyLink: "লিংক কপি কর",
     share: "শেয়ার কর…", downloadCard: "কার্ড ডাউনলোড", acceptDare: "সাহস আছে? অ্যাকসেপ্ট কর।",
-    hint: "লিংকটা মেসেঞ্জার, হোয়াটসঅ্যাপ বা ফেসবুকে পাঠাও। ওরা খুললেই মিশনের বিস্তারিত দেখবে, গ্রহণ করলেই ঘড়ি চলা শুরু। কারো অ্যাকাউন্ট লাগবে না।",
+    hint: "লিংকটা মেসেঞ্জার, হোয়াটসঅ্যাপ বা ফেসবুকে পাঠা। ও খুললেই মিশন দেখবে, অ্যাকসেপ্ট করলেই ঘড়ি চলা শুরু। কারো অ্যাকাউন্ট লাগবে না।",
     footer: "বন্ধু, প্রিয়জন আর সাহসী রুমমেটদের জন্য। ডেয়ার পাঠাও, লাইভ দেখো।",
     accept: "অ্যাকসেপ্ট করলাম", decline: "থাক, পারবো না", complete: "হয়ে গেছে!",
     giveUp: "হাল ছেড়ে দিলাম", sendBack: "পাল্টা মিশন পাঠা", shareResult: "রেজাল্ট শেয়ার কর",
     createOwn: "নিজের মিশন বানা", incoming: "নতুন মিশন আসছে",
     forFrom: (to, from) => `${to}-এর জন্য · পাঠিয়েছে ${from}`,
-    noBriefing: "আর কোনো বিস্তারিত নেই। তুমি জানো কী করতে হবে।", anywhere: "যেকোনো জায়গায়",
-    presetLoaded: "প্রিসেট লোড হয়েছে — এবার নিজের মতো সাজাও",
-    linkCopied: "মিশনের লিংক কপি হয়েছে — পাঠিয়ে দাও",
+    noBriefing: "আর কিছু নাই। তুই জানিস কী করতে হবে।", anywhere: "যেকোনো জায়গায়",
+    presetLoaded: "ডেয়ার লোড হইছে — এবার নিজের মতো সাজা",
+    linkCopied: "লিংক কপি হইছে — পাঠিয়ে দে",
     missionCopied: "মিশন কপি হয়েছে — যেকোনো জায়গায় পেস্ট করো",
     cardDownloaded: "মিশনের কার্ড ডাউনলোড হয়েছে", resultCopied: "ফলাফল কপি হয়েছে",
     copyPrompt: "তোমার মিশনের লিংক কপি করো:",
-    accepted: "মিশন গ্রহণ হয়েছে। ঘড়ি চলছে।",
+    accepted: "অ্যাকসেপ্ট হইছে। ঘড়ি চলছে।",
     stampDone: "মিশন ডান!", stampFail: "মিশন ফেইল",
-    doneText: (m) => `দারুণ, ${m.to}! ${m.from}-এর কাছ থেকে পুরস্কার বুঝে নাও: ${m.reward}।`,
-    declineText: (m) => `${m.to} মিশন প্রত্যাখ্যান করেছে। ${m.from} মনে মনে খবর পেয়ে গেছে। লজ্জা: সর্বোচ্চ।`,
-    giveUpText: (m) => `${m.to} হাল ছেড়ে দিয়েছে। মিশন এখনো অপরাজিত।`,
-    timeoutText: (m) => `সময় শেষ, ${m.to}। পুরস্কার "${m.reward}" এবার হাতছাড়া হলো...`,
-    endedText: (m) => `এই মিশন আগেই শেষ হয়ে গেছে, ${m.to}। পাল্টা মিশন পাঠিয়ে প্রতিশোধ নাও।`,
-    shareDone: (m) => `মিশন সম্পূর্ণ: ${m.title}। পুরস্কার পেয়েছি: ${m.reward}।`,
-    shareFail: (m) => `মিশন ব্যর্থ: ${m.title}। সবকিছু নিয়ে আফসোস হচ্ছে।`,
-    shareSend: (m) => `${m.to}, তোমার জন্য একটা মিশন আছে: ${m.title}। পুরস্কার: ${m.reward}।`,
-    revenge: "প্রতিশোধের মিশন",
-    yourTurn: (back) => `এবার তোমার পালা, ${back.from}। ${back.to}-কে পাল্টা মিশন পাঠাও।`,
+    doneText: (m) => `সেরা, ${m.to}! ${m.from}-এর কাছ থেকে রিওয়ার্ড বুঝে নে: ${m.reward}।`,
+    declineText: (m) => `${m.to} মিশনটা না করে দিছে। ${m.from} খবর পেয়ে গেছে। লজ্জা লেভেল: ফুল।`,
+    giveUpText: (m) => `${m.to} হাল ছেড়ে দিছে। মিশন এখনো অপরাজিত।`,
+    timeoutText: (m) => `সময় শেষ, ${m.to}। রিওয়ার্ড "${m.reward}" এবার হাতছাড়া...`,
+    endedText: (m) => `এই মিশন আগেই শেষ, ${m.to}। পাল্টা মিশন পাঠিয়ে শোধ নে।`,
+    shareDone: (m) => `মিশন ডান: ${m.title}। রিওয়ার্ড পাইছি: ${m.reward}।`,
+    shareFail: (m) => `মিশন ফেইল: ${m.title}। পুরাই আফসোস।`,
+    shareSend: (m) => `${m.to}, তোর জন্য একটা মিশন আছে: ${m.title}। রিওয়ার্ড: ${m.reward}।`,
+    revenge: "শোধের মিশন",
+    yourTurn: (back) => `এবার তোর পালা, ${back.from}। ${back.to}-রে পাল্টা মিশন পাঠা।`,
     phFrom: "তোমার নাম", phTo: "ওর নাম", phTitle: "অপারেশন চা রান",
     phDetails: "ঠিক কী করতে হবে ওকে?", phPlace: "কাছের চায়ের দোকান", phReward: "৫০ হার্ট",
     minutes: (n) => formatMinutes(n, "bn"),
-    tracking: "লাইভ ট্র্যাকিং", proof: "প্রমাণের ছবি (ঐচ্ছিক)",
+    tracking: "লাইভ ট্র্যাকিং", proof: "প্রুফের ছবি",
     all: "সব", trending: "ট্রেন্ডিং",
-    statusSent: "পাঠানো হয়েছে — ওর খোলার অপেক্ষায়",
-    statusAccepted: "গ্রহণ করেছে — ঘড়ি চলছে",
-    statusComplete: "মিশন সম্পূর্ণ!",
-    statusFailed: "মিশন ব্যর্থ",
-    statusDeclined: "প্রত্যাখ্যান করেছে। আহারে।",
+    statusSent: "পাঠাইছি — ও খুললেই দেখবি",
+    statusAccepted: "অ্যাকসেপ্ট করছে — ঘড়ি চলছে",
+    statusComplete: "মিশন ডান!",
+    statusFailed: "মিশন ফেইল",
+    statusDeclined: "না করে দিছে। আহারে।",
     demoHint: "ডেমো লাইভ: এই ডিভাইসের ট্যাবগুলোর মধ্যে সিঙ্ক হয়। আসল দুই-ফোন লাইভ সিঙ্কের জন্য Firebase যোগ করো (SETUP_LIVE.md)।",
-    liveHint: "লাইভ: ও গ্রহণ বা শেষ করলেই এই প্যানেল আপডেট হবে।",
-    reactionSent: "রিঅ্যাকশন পাঠানো হয়েছে", statSent: "মিশন পাঠানো", statDone: "সম্পূর্ণ", statPlayed: "খেলছে", dailyDare: "আজকের ডেয়ার", useDaily: "এটা নাও",
+    liveHint: "লাইভ: ও অ্যাকসেপ্ট বা শেষ করলেই এখানে আপডেট দেখবি।",
+    reactionSent: "রিঅ্যাকশন পাঠানো হয়েছে", statSent: "মিশন পাঠানো", statDone: "ডান", statPlayed: "খেলেছে", dailyDare: "আজকের ডেয়ার", useDaily: "এটা নাও",
     hearts: "হার্ট", groupMission: "গ্রুপ মিশন (আগে শেষ করলেই জয়)",
     addPin: "ম্যাপ পিন যোগ করো", pinHint: "ম্যাপে ট্যাপ করে পিন বসাও। দোকানে পিন দাও, বাসায় না।",
     history: "তোমার মিশনগুলো", resultCard: "রেজাল্ট কার্ড ডাউনলোড", rematch: "রিম্যাচ: লেভেল +১",
     statusSeen: "খুলেছে — দেখছে এখন", streak: (n) => n ? `🔥 ${bnDigits(n)} দিনের স্ট্রিক` : "",
     distanceAway: (km) => `📍 ${km} দূরে`, openMap: "ম্যাপে খোলো",
     winner: (name) => `🏆 ${name} সবার আগে শেষ করছে`, joined: (name) => `${name} ঢুকছে`,
-    statVisited: "ভিজিট", profile: "প্রোফাইল", tabCreate: "বানা", tabHof: "হল অব ফেম",
+    statVisited: "দেখেছে", profile: "প্রোফাইল", tabCreate: "মিশন বানা", tabTrack: "ট্র্যাকিং", viewTracking: "লাইভ ট্র্যাকিং দেখ →", trackEmpty: "এখনো কোনো মিশন নাই। একটা পাঠা, তারপর এখানে লাইভ দেখ।", proofEither: "ছবি বা লেখা", proofPhoto: "শুধু ছবি", proofTextOpt: "শুধু লেখা উত্তর", proofNone: "প্রুফ নাই, বিশ্বাস", tabHof: "হল অব ফেম",
     trophies: "ট্রফি", sentTab: "পাঠাইছি", receivedTab: "পাইছি", badges: "ব্যাজ",
     proofType: "প্রুফ লাগবে", saveDare: "আমার ডেয়ার সেভ কর", approve: "ঠিক আছে ✓", reject: "হয় নাই ✗",
     cancelMission: "মিশন বাতিল", proofText: "তোর উত্তর / প্রুফ",
@@ -168,6 +168,8 @@ function setLang(next, rerender = true) {
     opt.textContent = lang === "bn" ? CATEGORIES[opt.value].labelBn : CATEGORIES[opt.value].label;
   }
   for (const opt of $("minutesInput").options) opt.textContent = t("minutes", Number(opt.value));
+  const proofLabels = { either: "proofEither", photo: "proofPhoto", text: "proofTextOpt", none: "proofNone" };
+  for (const opt of $("proofTypeInput").options) opt.textContent = t(proofLabels[opt.value]);
   if (rerender) {
     renderPresets();
     // if the form still holds an untouched preset, swap it to the new language
@@ -306,13 +308,15 @@ function renderHistory() {
   for (const h of list) {
     const b = document.createElement("button");
     b.textContent = `${h.title} → ${h.to}`;
-    b.onclick = () => startTracking(h.id);
+    b.onclick = () => { switchTab("track"); startTracking(h.id); };
     box.appendChild(b);
   }
 }
 let trackTick = null;
 function startTracking(id) {
   $("tracking").hidden = false;
+  $("trackEmpty").hidden = true;
+  $("viewTrackBtn").hidden = false;
   $("liveBadge").textContent = liveMode === "firebase" ? "Live" : "Demo live";
   $("trackHint").textContent = liveMode === "firebase" ? t("liveHint") : t("demoHint");
   unsubTrack?.();
@@ -325,6 +329,7 @@ function startTracking(id) {
     }
     currentLive = record;
     $("validateBox").hidden = record.status !== "pending";
+    $("tabTrack").textContent = t("tabTrack") + (record.status === "pending" ? " ●" : "");
     $("trackProofText").textContent = record.proofText || "";
     $("trackProofText").hidden = !record.proofText;
     $("cancelBtn").hidden = ["complete", "failed", "cancelled", "expired"].includes(record.status);
@@ -590,6 +595,13 @@ function downloadCard(m) {
     ctx.fillText(value.slice(0, 34), 420, y);
     y += 78;
   }
+  // gold frame + serial, collectable-card feel
+  ctx.strokeStyle = "rgba(255,194,75,.85)"; ctx.lineWidth = 4;
+  ctx.strokeRect(36, 36, 1008, 1278);
+  ctx.strokeStyle = "rgba(255,194,75,.3)"; ctx.lineWidth = 2;
+  ctx.strokeRect(54, 54, 972, 1242);
+  ctx.fillStyle = "rgba(255,194,75,.8)"; ctx.font = "700 26px 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif";
+  ctx.fillText("SEND THEM A MISSION", 80, 92);
   ctx.fillStyle = "#3dff88"; ctx.font = "800 38px 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif";
   ctx.fillText(t("acceptDare"), 80, 1290);
 
@@ -1077,8 +1089,10 @@ function logReceived(entry) {
 }
 let hofTab = "trophies";
 function initHof() {
-  $("tabCreate").onclick = () => switchTab(false);
-  $("tabHof").onclick = () => switchTab(true);
+  $("tabCreate").onclick = () => switchTab("create");
+  $("tabTrack").onclick = () => switchTab("track");
+  $("tabHof").onclick = () => switchTab("hof");
+  $("viewTrackBtn").onclick = () => switchTab("track");
   document.querySelectorAll("#hofFilters button").forEach((b) => {
     b.onclick = () => {
       hofTab = b.dataset.hof;
@@ -1087,13 +1101,15 @@ function initHof() {
     };
   });
 }
-function switchTab(hof) {
-  $("hof").hidden = !hof;
-  $("creator").hidden = hof;
-  $("dailyBanner").hidden = hof;
-  $("tabCreate").classList.toggle("active", !hof);
-  $("tabHof").classList.toggle("active", hof);
-  if (hof) renderHof();
+function switchTab(tab) {
+  $("hof").hidden = tab !== "hof";
+  $("trackView").hidden = tab !== "track";
+  $("creator").hidden = tab !== "create";
+  $("dailyBanner").hidden = tab !== "create";
+  $("tabCreate").classList.toggle("active", tab === "create");
+  $("tabTrack").classList.toggle("active", tab === "track");
+  $("tabHof").classList.toggle("active", tab === "hof");
+  if (tab === "hof") renderHof();
 }
 function renderHof() {
   const p = getProfile();
@@ -1121,7 +1137,7 @@ function renderHof() {
       ? sent.map((x) => `<div class="hof-item" data-track="${x.id}"><strong>${x.title}</strong><span>→ ${x.to}</span></div>`).join("")
       : `<p class="hint">${t("hofEmpty")}</p>`;
     list.querySelectorAll("[data-track]").forEach((el) => {
-      el.onclick = () => { switchTab(false); startTracking(el.dataset.track); };
+      el.onclick = () => { switchTab("track"); startTracking(el.dataset.track); };
     });
   } else if (hofTab === "received") {
     list.innerHTML = received.length

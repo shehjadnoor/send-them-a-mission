@@ -17,9 +17,12 @@ proof photo, complete/failed. No account for anyone.
 
 - 18 preset dares (trending / friend / partner / family / team) + custom
 - English + বাংলা, language travels inside the link
-- Live tracking, reactions, proof photo, result card PNG
+- Short share links, live tracking, reactions, mirrored countdown
+- Sender approves or rejects the proof (photo, text, or trust mode)
+- Profile with avatar, Hall of Fame: trophies, badges, XP, rival record
 - Map pin with distance, daily dare + streak, group missions, rematch
-- Mission history, global sent/completed counters
+- Global visited / sent / completed / played counters, no fake numbers
+- Result card PNG, cloud profile backup with a recovery code
 - PWA, works offline after first visit
 
 ## Run locally

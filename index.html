@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
 <header class="top">
@@ -95,8 +95,40 @@
 
   <nav class="tabs" id="mainTabs">
     <button id="tabCreate" class="active" data-i18n="tabCreate">Create</button>
+    <button id="tabTrack" data-i18n="tabTrack">Tracking</button>
     <button id="tabHof" data-i18n="tabHof">Hall of Fame</button>
   </nav>
+  <section id="trackView" hidden>
+    <div class="panel">
+      <h2 class="panel-title" data-i18n="tabTrack">Tracking</h2>
+      <p class="hint" id="trackEmpty" data-i18n="trackEmpty">No mission yet. Send one, then watch it live here.</p>
+        <div id="tracking" class="tracking" hidden>
+          <p class="kicker"><span id="liveBadge">Demo live</span> · <span data-i18n="tracking">Live tracking</span></p>
+          <p class="track-status" id="trackStatus">—</p>
+          <p class="track-clock" id="trackClock"></p>
+          <div id="trackParticipants"></div>
+          <img id="trackProof" class="proof" alt="" hidden>
+          <div class="reactions" id="senderReactions">
+            <button data-react="🔥">🔥</button><button data-react="👏">👏</button>
+            <button data-react="😂">😂</button><button data-react="❤️">❤️</button>
+          </div>
+          <div id="validateBox" hidden>
+            <p class="proof-text" id="trackProofText"></p>
+            <input id="rejectNote" maxlength="120" placeholder="Note if rejecting (optional)">
+            <div class="row2">
+              <button id="approveBtn" class="primary" data-i18n="approve">Approve ✓</button>
+              <button id="rejectBtn" class="ghost" data-i18n="reject">Reject ✗</button>
+            </div>
+          </div>
+          <div class="row2">
+            <button id="trackCardBtn" class="ghost" data-i18n="resultCard">Download result card</button>
+            <button id="cancelBtn" class="ghost" data-i18n="cancelMission">Cancel mission</button>
+          </div>
+          <p class="hint" id="trackHint"></p>
+        </div>
+        <div id="historyBox" hidden><p class="kicker" data-i18n="history">Your missions</p><div id="historyList"></div></div>
+    </div>
+  </section>
   <section id="hof" hidden>
     <div class="panel">
       <div class="hof-head">
@@ -212,31 +244,7 @@
           <button data-share="messenger">Messenger</button>
           <button data-share="facebook">Facebook</button>
         </div>
-        <div id="tracking" class="tracking" hidden>
-          <p class="kicker"><span id="liveBadge">Demo live</span> · <span data-i18n="tracking">Live tracking</span></p>
-          <p class="track-status" id="trackStatus">—</p>
-          <p class="track-clock" id="trackClock"></p>
-          <div id="trackParticipants"></div>
-          <img id="trackProof" class="proof" alt="" hidden>
-          <div class="reactions" id="senderReactions">
-            <button data-react="🔥">🔥</button><button data-react="👏">👏</button>
-            <button data-react="😂">😂</button><button data-react="❤️">❤️</button>
-          </div>
-          <div id="validateBox" hidden>
-            <p class="proof-text" id="trackProofText"></p>
-            <input id="rejectNote" maxlength="120" placeholder="Note if rejecting (optional)">
-            <div class="row2">
-              <button id="approveBtn" class="primary" data-i18n="approve">Approve ✓</button>
-              <button id="rejectBtn" class="ghost" data-i18n="reject">Reject ✗</button>
-            </div>
-          </div>
-          <div class="row2">
-            <button id="trackCardBtn" class="ghost" data-i18n="resultCard">Download result card</button>
-            <button id="cancelBtn" class="ghost" data-i18n="cancelMission">Cancel mission</button>
-          </div>
-          <p class="hint" id="trackHint"></p>
-        </div>
-        <div id="historyBox" hidden><p class="kicker" data-i18n="history">Your missions</p><div id="historyList"></div></div>
+        <button id="viewTrackBtn" class="ghost big" data-i18n="viewTracking" hidden>View live tracking →</button>
         <p class="hint" data-i18n="hint">Send the link on Messenger, WhatsApp or Facebook. They open it, get the briefing, and the clock starts when they accept. No account for anyone.</p>
       </div>
     </div>
@@ -267,6 +275,6 @@
   </div>
 <div id="toast" role="status"></div>
 <canvas id="confetti" hidden></canvas>
-<script type="module" src="js/app.js?v=15"></script>
+<script type="module" src="js/app.js?v=17"></script>
 </body>
 </html>

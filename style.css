@@ -214,3 +214,36 @@ html[lang="bn"] .stats span { text-transform: none; letter-spacing: 0; font-size
 .quick-share button { flex:1; padding:12px; border-radius:12px; border:1px solid var(--line); background:#0a1220; color:var(--text); font-weight:800; }
 .proof-text { background:#0a1220; border:1px solid var(--line); border-radius:12px; padding:12px; white-space:pre-wrap; }
 .stats div { min-width:78px; }
+
+/* tracking proof stays small */
+.tracking .proof { max-height: 320px; object-fit: contain; }
+
+/* premium mission card */
+.card, .briefing {
+  border: 1px solid rgba(255,194,75,.55);
+  border-radius: 20px;
+  padding: 26px 24px;
+  background:
+    radial-gradient(420px 220px at 88% -10%, rgba(61,255,136,.20), transparent 60%),
+    radial-gradient(360px 200px at -10% 110%, rgba(57,213,255,.14), transparent 60%),
+    repeating-linear-gradient(0deg, transparent, transparent 27px, rgba(61,255,136,.04) 28px),
+    linear-gradient(165deg, #0d1d16, #0a1220 55%, #0c1424);
+  box-shadow: 0 18px 44px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.05), inset 0 1px 0 rgba(255,255,255,.12);
+}
+.card::before, .briefing::before {
+  content: ""; position: absolute; inset: 9px; border-radius: 14px;
+  border: 1px solid rgba(255,194,75,.28); pointer-events: none;
+}
+.card h3, .briefing h2 {
+  background: linear-gradient(92deg, #ffffff, #b8ffd6 55%, #ffc24b);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  letter-spacing: .2px;
+}
+.card .kicker, .briefing .kicker { color: var(--amber); text-shadow: 0 0 18px rgba(255,194,75,.35); }
+.meta-grid div {
+  background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(7,11,20,.65));
+  border: 1px solid rgba(255,194,75,.22);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+}
+.hearts-line { color: #ff5d7a; letter-spacing: 4px; text-shadow: 0 0 14px rgba(255,93,122,.45); }
+.card-foot { color: var(--amber); font-style: normal; letter-spacing: 1.5px; text-transform: uppercase; font-size: 12px; font-weight: 700; }
