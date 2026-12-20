@@ -46,7 +46,7 @@ service cloud.firestore {
 
       // a new mission starts clean: sent, no proof, no reactions yet
       allow create: if request.resource.data.keys().hasOnly(
-                        ['id', 'mission', 'status', 'createdAt', 'deadline', 'proof', 'reactions', 'senderHash'])
+                        ['id', 'mission', 'status', 'createdAt', 'deadline', 'proof', 'reactions', 'senderHash', 'senderPub'])
                     && request.resource.data.id == id
                     && request.resource.data.status == 'sent'
                     && request.resource.data.deadline == null
@@ -82,7 +82,7 @@ service cloud.firestore {
                     && request.resource.data.get('note', '').size() <= 120
                     && request.resource.data.get('participants', []).size() <= 50
                     && request.resource.data.reactions.size() <= 30
-                    && request.resource.data.proof.size() <= 700000
+                    && request.resource.data.proof.size() <= 950000
                     && (
                       // one reaction appended, nothing else touched
                       (only(['reactions'])
@@ -128,10 +128,11 @@ service cloud.firestore {
                           && resource.data.mission.get('proofType', 'either') == 'none'
                           && request.resource.data.proof == '')
                       // sender moves: key checked, hash rotates with it
-                      || (only(['status', 'proof', 'senderKey', 'senderHash'])
+                      || (only(['status', 'proof', 'proofText', 'senderKey', 'senderHash'])
                           && resource.data.status == 'pending'
                           && request.resource.data.status == 'complete'
                           && request.resource.data.proof == ''
+                          && request.resource.data.proofText == ''
                           && senderOk())
                       || (only(['status', 'note', 'deadline', 'senderKey', 'senderHash'])
                           && resource.data.status == 'pending'

@@ -1,6 +1,6 @@
-import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm } from "./mission.js?v=33";
+import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm } from "./mission.js?v=35";
 
-import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile, sha256Hex, newSenderKey } from "./live.js?v=33";
+import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile, sha256Hex, newSenderKey } from "./live.js?v=35";
 const $ = (id) => document.getElementById(id);
 // escape user text before it goes into innerHTML
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g,
@@ -318,7 +318,7 @@ function saveHistory(record) {
   try {
     const list = JSON.parse(localStorage.getItem("stm-history") || "[]")
       .filter((h) => h.id !== record.id);
-    list.unshift({ id: record.id, title: record.mission.title, to: record.mission.to, at: Date.now(), senderKey: record.senderKey || "" });
+    list.unshift({ id: record.id, title: record.mission.title, to: record.mission.to, at: Date.now(), senderKey: record.senderKey || "", senderPriv: record.senderPriv || "" });
     localStorage.setItem("stm-history", JSON.stringify(list.slice(0, 10)));
   } catch { /* private mode */ }
   renderHistory();
@@ -345,7 +345,7 @@ function startTracking(id) {
   $("trackHint").textContent = liveMode === "firebase" ? t("liveHint") : t("demoHint");
   unsubTrack?.();
   let lastStatus = "";
-  unsubTrack = subscribeLive(id, (record) => {
+  unsubTrack = subscribeLive(id, async (record) => {
     if (record.status !== lastStatus && lastStatus) ping();
     lastStatus = record.status;
     if (record.status === "sent" && Date.now() - record.createdAt > 24 * 3600 * 1000) {
@@ -354,19 +354,41 @@ function startTracking(id) {
     currentLive = record;
     $("validateBox").hidden = record.status !== "pending";
     $("tabTrack").textContent = t("tabTrack") + (record.status === "pending" ? " ●" : "");
-    $("trackProofText").textContent = record.proofText || "";
+    let proofText = record.proofText || "";
+    if (!proofText) {
+      try {
+        proofText = JSON.parse(localStorage.getItem("stm-history") || "[]")
+          .find((x) => x.id === record.id)?.proofText || "";
+      } catch { /* ignore */ }
+    }
+    $("trackProofText").textContent = proofText;
     $("trackTitle").textContent = `${record.mission.title} → ${record.mission.to}`;
     $("trackMeta").textContent = [record.mission.details, record.mission.reward]
       .filter(Boolean).join(" · ");
     $("sentReactions").textContent = record.reactions?.length
       ? `${t("youSent")} ${record.reactions.join(" ")}` : "";
-    $("trackProofText").hidden = !record.proofText;
+    $("trackProofText").hidden = !proofText;
     $("cancelBtn").hidden = ["complete", "failed", "cancelled", "expired"].includes(record.status);
     $("revengeBtn").hidden = !["failed", "declined"].includes(record.status);
     $("trackStatus").textContent =
       record.status === "sent" && record.seenAt ? t("statusSeen") : statusText(record.status);
+    // encrypted proof: only this device holds the private key
+    if (record.proof?.startsWith("enc:") && !record.decrypted) {
+      try {
+        const priv = JSON.parse(localStorage.getItem("stm-history") || "[]")
+          .find((x) => x.id === record.id)?.senderPriv;
+        if (priv) {
+          const plain = await decryptProof(priv, record.proof);
+          record = { ...record, proof: plain.proof || "",
+            proofText: plain.proofText || "", decrypted: true };
+          currentLive = record;
+          $("trackProofText").textContent = record.proofText;
+          $("trackProofText").hidden = !record.proofText;
+        }
+      } catch { /* wrong device, proof stays locked */ }
+    }
     // cloud proof is deleted after approval, fall back to the local copy
-    let proof = record.proof || "";
+    let proof = record.proof?.startsWith("enc:") ? "" : (record.proof || "");
     if (!proof) {
       try {
         proof = JSON.parse(localStorage.getItem("stm-history") || "[]")
@@ -569,11 +591,22 @@ function initCreator() {
     try {
       const hist = JSON.parse(localStorage.getItem("stm-history") || "[]");
       const item = hist.find((x) => x.id === currentLive.id);
-      if (item) { item.proof = currentLive.proof || ""; localStorage.setItem("stm-history", JSON.stringify(hist)); }
+      if (item) {
+        item.proof = currentLive.proof || "";
+        item.proofText = currentLive.proofText || "";
+        try { localStorage.setItem("stm-history", JSON.stringify(hist)); }
+        catch { // storage full: drop oldest saved proofs, keep this one
+          for (const h of [...hist].reverse()) {
+            if (h.id === item.id || !h.proof) continue;
+            h.proof = "";
+            try { localStorage.setItem("stm-history", JSON.stringify(hist)); break; } catch { /* keep pruning */ }
+          }
+        }
+      }
     } catch { /* ignore */ }
     // proof leaves the cloud once approved, so the link stops showing it
     try {
-      await updateLive(currentLive.id, { status: "complete", proof: "", ...(await senderPatch()) });
+      await updateLive(currentLive.id, { status: "complete", proof: "", proofText: "", ...(await senderPatch()) });
     } catch { e.currentTarget.disabled = false; toast(t("actionFailed")); return; }
     bumpCounter("completed");
     ping();
@@ -732,6 +765,44 @@ function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
     } else line = test;
   }
   if (line && lines < maxLines) ctx.fillText(line, x, y);
+}
+
+/* encrypted proof: receiver encrypts to the sender public key,
+   only the sender device holds the private key */
+const b64 = (buf) => {
+  const bytes = new Uint8Array(buf); let s = "";
+  for (let i = 0; i < bytes.length; i += 32768) {
+    s += String.fromCharCode(...bytes.subarray(i, i + 32768));
+  }
+  return btoa(s);
+};
+const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+async function encryptProof(senderPub, payload) {
+  const pub = await crypto.subtle.importKey("jwk", JSON.parse(senderPub),
+    { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const eph = await crypto.subtle.generateKey(
+    { name: "ECDH", namedCurve: "P-256" }, true, ["deriveKey"]);
+  const aes = await crypto.subtle.deriveKey(
+    { name: "ECDH", public: pub }, eph.privateKey,
+    { name: "AES-GCM", length: 256 }, false, ["encrypt"]);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, aes,
+    new TextEncoder().encode(JSON.stringify(payload)));
+  const epk = await crypto.subtle.exportKey("jwk", eph.publicKey);
+  return "enc:" + btoa(JSON.stringify({ epk, iv: b64(iv), data: b64(data) }));
+}
+async function decryptProof(senderPriv, packed) {
+  const { epk, iv, data } = JSON.parse(atob(packed.slice(4)));
+  const priv = await crypto.subtle.importKey("jwk", JSON.parse(senderPriv),
+    { name: "ECDH", namedCurve: "P-256" }, false, ["deriveKey"]);
+  const pub = await crypto.subtle.importKey("jwk", epk,
+    { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const aes = await crypto.subtle.deriveKey(
+    { name: "ECDH", public: pub }, priv,
+    { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  const plain = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: unb64(iv) }, aes, unb64(data));
+  return JSON.parse(new TextDecoder().decode(plain));
 }
 
 /* receiver */
@@ -959,7 +1030,7 @@ function initReceiver(m, liveId = null, liveRecord = null) {
     runTimer();
   };
   $("declineBtn").onclick = () => finish(false, t("declineText", m), true, "declined");
-  $("completeBtn").onclick = () => {
+  $("completeBtn").onclick = async () => {
     const proofText = $("proofTextInput").value.trim();
     const pt = m.proofType || "either";
     if ((pt === "photo" && !proofData) ||
@@ -971,7 +1042,15 @@ function initReceiver(m, liveId = null, liveRecord = null) {
     if (liveId && pt !== "none") {
       clearInterval(tick);
       save({ status: "pending", startedAt: state?.startedAt, proof: proofData });
-      syncLive({ status: "pending", proof: proofData, proofText });
+      let outProof = proofData, outText = proofText;
+      if (liveRecord?.senderPub) {
+        try {
+          outProof = await encryptProof(liveRecord.senderPub,
+            { proof: proofData, proofText });
+          outText = "";
+        } catch { /* fall back to plain */ }
+      }
+      syncLive({ status: "pending", proof: outProof, proofText: outText });
       showWaiting();
       ping();
     } else {
