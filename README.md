@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.svg" width="120" alt="Send Them a Mission logo"></p>
+
 # Send Them a Mission
 
 Turn any favour into a game quest.

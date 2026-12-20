@@ -1,6 +1,6 @@
-import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm } from "./mission.js?v=41";
+import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm } from "./mission.js?v=42";
 
-import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile, sha256Hex, newSenderKey } from "./live.js?v=41";
+import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile, sha256Hex, newSenderKey } from "./live.js?v=42";
 const $ = (id) => document.getElementById(id);
 // escape user text before it goes into innerHTML
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g,

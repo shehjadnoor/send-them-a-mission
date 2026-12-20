@@ -20,12 +20,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=41">
+<link rel="stylesheet" href="style.css?v=42">
 </head>
 <body>
 <header class="top">
   <div class="brand">
-    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="#3DFF88" stroke-width="4"/><circle cx="32" cy="32" r="14" fill="none" stroke="#FFC24B" stroke-width="4"/><circle cx="32" cy="32" r="4" fill="#3DFF88"/><path d="M32 2v12M32 50v12M2 32h12M50 32h12" stroke="#3DFF88" stroke-width="4" stroke-linecap="round"/></svg>
+    <svg class="logo" viewBox="0 0 360 360" aria-hidden="true"><rect width="360" height="360" rx="80" fill="#070b14"/><circle cx="180" cy="180" r="105" fill="none" stroke="#3dff88" stroke-width="16"/><circle cx="180" cy="180" r="62" fill="none" stroke="#ffc24b" stroke-width="14"/><circle cx="180" cy="180" r="22" fill="#3dff88"/><path d="M180 32v62M180 266v62M32 180h62M266 180h62" stroke="#3dff88" stroke-width="16" stroke-linecap="round"/></svg>
     <div>
       <h1 data-i18n="appTitle">Send Them a Mission</h1>
       <p data-i18n="tagline">Turn any favour into a game quest.</p>
@@ -167,14 +167,15 @@
     <div class="panel">
       <div class="hof-head">
         <div class="avatar-big" id="hofAvatar">👤</div>
-        <div style="flex:1"><h2 id="hofName">—</h2><p class="hint" id="hofStats"></p>
+        <div class="hof-who"><h2 id="hofName">—</h2><p class="hint" id="hofStats"></p></div>
+      </div>
+      <div class="hof-bars">
         <p class="hint bar-label" data-i18n="levelProgress">Level progress</p><div class="level-bar"><i id="levelFill"></i></div>
         <p class="hint" id="levelText"></p>
         <p class="hint bar-label" data-i18n="recentForm">Recent form (last 10 missions)</p><div class="form-dots" id="formDots"></div>
         <p class="hint bar-label" data-i18n="completionRate">Completion rate</p><div class="level-bar win-bar"><i id="winFill"></i></div>
         <p class="hint" data-i18n="xpHow"></p>
         <p class="hint" id="winText"></p>
-      </div>
       </div>
       <div class="filters" id="hofFilters">
         <button data-hof="trophies" class="active" data-i18n="trophies">Trophies</button>
@@ -332,6 +333,6 @@
   </div>
 <div id="toast" role="status"></div>
 <canvas id="confetti" hidden></canvas>
-<script type="module" src="js/app.js?v=41"></script>
+<script type="module" src="js/app.js?v=42"></script>
 </body>
 </html>
