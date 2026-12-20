@@ -2,6 +2,8 @@
 
 Turn any favour into a game quest.
 
+🎯 **Live site:** https://shehjadnoor.github.io/send-them-a-mission/
+
 ![screenshot](docs/screenshot.png)
 
 Write a mission for a friend, partner, family member or teammate — title,
