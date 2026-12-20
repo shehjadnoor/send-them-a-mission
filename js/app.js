@@ -1,6 +1,6 @@
-import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm } from "./mission.js?v=36";
+import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm } from "./mission.js?v=37";
 
-import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile, sha256Hex, newSenderKey } from "./live.js?v=36";
+import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile, sha256Hex, newSenderKey } from "./live.js?v=37";
 const $ = (id) => document.getElementById(id);
 // escape user text before it goes into innerHTML
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g,
@@ -578,14 +578,18 @@ function initCreator() {
       const hist = JSON.parse(localStorage.getItem("stm-history") || "[]");
       key = hist.find((x) => x.id === currentLive.id)?.senderKey || "";
     } catch { /* ignore */ }
-    if (!key) return {};
+    if (!key) return { patch: {}, commit: () => {} };
     const nextKey = newSenderKey();
-    try {
-      const hist = JSON.parse(localStorage.getItem("stm-history") || "[]");
-      const item = hist.find((x) => x.id === currentLive.id);
-      if (item) { item.senderKey = nextKey; localStorage.setItem("stm-history", JSON.stringify(hist)); }
-    } catch { /* ignore */ }
-    return { senderKey: key, senderHash: await sha256Hex(nextKey) };
+    // rotate the stored key only after the update succeeds, otherwise
+    // one failed tap (safari network hiccup) locks the sender out forever
+    const commit = () => {
+      try {
+        const hist = JSON.parse(localStorage.getItem("stm-history") || "[]");
+        const item = hist.find((x) => x.id === currentLive.id);
+        if (item) { item.senderKey = nextKey; localStorage.setItem("stm-history", JSON.stringify(hist)); }
+      } catch { /* ignore */ }
+    };
+    return { patch: { senderKey: key, senderHash: await sha256Hex(nextKey) }, commit };
   };
   $("approveBtn").onclick = async (e) => {
     if (!currentLive || e.currentTarget.disabled) return;
@@ -608,7 +612,9 @@ function initCreator() {
     } catch { /* ignore */ }
     // proof leaves the cloud once approved, so the link stops showing it
     try {
-      await updateLive(currentLive.id, { status: "complete", proof: "", proofText: "", ...(await senderPatch()) });
+      const sp = await senderPatch();
+      await updateLive(currentLive.id, { status: "complete", proof: "", proofText: "", ...sp.patch });
+      sp.commit();
     } catch { e.currentTarget.disabled = false; toast(t("actionFailed")); return; }
     bumpCounter("completed");
     ping();
@@ -616,11 +622,13 @@ function initCreator() {
   $("rejectBtn").onclick = async () => {
     if (!currentLive) return;
     try {
+      const sp = await senderPatch();
       await updateLive(currentLive.id, {
         status: "accepted", note: $("rejectNote").value.trim(),
         deadline: Date.now() + currentLive.mission.minutes * 60 * 1000,
-        ...(await senderPatch()),
+        ...sp.patch,
       });
+      sp.commit();
     } catch { toast(t("actionFailed")); return; }
     $("rejectNote").value = "";
   };
@@ -639,7 +647,9 @@ function initCreator() {
   $("cancelBtn").onclick = async () => {
     if (!currentLive) return;
     try {
-      await updateLive(currentLive.id, { status: "cancelled", ...(await senderPatch()) });
+      const sp = await senderPatch();
+      await updateLive(currentLive.id, { status: "cancelled", ...sp.patch });
+      sp.commit();
     } catch { toast(t("actionFailed")); }
   };
   // recent opponents
