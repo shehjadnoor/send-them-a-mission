@@ -273,3 +273,25 @@ html[lang="bn"] .stats span { text-transform: none; letter-spacing: 0; font-size
 #recvDone { display: grid; gap: 10px; margin-top: 18px; }
 #recvDone .stamp { text-align: center; margin: 6px auto; }
 #recvDone .details { text-align: center; }
+
+/* mobile app shell: bottom nav, full-height feel */
+@media (max-width: 640px) {
+  body { padding-bottom: 92px; }
+  main { padding: 10px 12px 20px; }
+  .tabs {
+    position: fixed; left: 10px; right: 10px; bottom: 10px; z-index: 50;
+    margin: 0; padding: 6px; border-radius: 20px;
+    background: rgba(10, 18, 32, .92); backdrop-filter: blur(14px);
+    border: 1px solid var(--line);
+    box-shadow: 0 14px 40px rgba(0,0,0,.55);
+  }
+  .tabs button { padding: 14px 4px; border-radius: 14px; font-size: 15px; }
+  .panel { border-radius: 20px; padding: 16px; }
+  .tracking { padding: 16px; border-radius: 18px; }
+  .track-status { font-size: 24px; }
+  .reactions button { padding: 16px 4px; font-size: 24px; border-radius: 14px; }
+  #historyList button, .hof-item { padding: 16px; border-radius: 14px; font-size: 16px; }
+  .stats { margin: 8px 12px 0; }
+  .stats > div { padding: 10px 6px; border-radius: 14px; }
+  footer, .star-box { margin-bottom: 6px; }
+}
