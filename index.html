@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=19">
 </head>
 <body>
 <header class="top">
@@ -63,6 +63,7 @@
       </div>
       <p class="distance" id="recvDistance"></p>
       <p class="hearts-line" id="recvHearts"></p>
+      <p class="reactions-line" id="recvReactions"></p>
       <div id="recvActions">
         <button id="acceptBtn" class="primary big" data-i18n="accept">Accept mission</button>
         <button id="declineBtn" class="ghost big" data-i18n="decline">Decline</button>
@@ -78,7 +79,6 @@
           <textarea id="proofTextInput" rows="2" maxlength="300"></textarea>
         </label>
         <p class="hint" id="rejectNoteText"></p>
-        <p class="reactions-line" id="recvReactions"></p>
         <button id="completeBtn" class="primary big" data-i18n="complete">Mission complete</button>
         <button id="giveUpBtn" class="ghost big" data-i18n="giveUp">Give up</button>
       </div>
@@ -108,6 +108,7 @@
           <p class="track-clock" id="trackClock"></p>
           <div id="trackParticipants"></div>
           <img id="trackProof" class="proof" alt="" hidden>
+          <p class="reactions-line" id="sentReactions"></p>
           <div class="reactions" id="senderReactions">
             <button data-react="🔥">🔥</button><button data-react="👏">👏</button>
             <button data-react="😂">😂</button><button data-react="❤️">❤️</button>
@@ -189,7 +190,16 @@
               <option value="720">12 hours</option>
               <option value="1440">1 day</option>
               <option value="4320">3 days</option>
+              <option value="custom" data-i18n="customTime">Custom…</option>
             </select>
+            <span id="customTimeBox" class="custom-time" hidden>
+              <input id="customTimeNum" type="number" min="5" max="10080" value="45">
+              <select id="customTimeUnit">
+                <option value="1" data-i18n="unitMin">minutes</option>
+                <option value="60" data-i18n="unitHour">hours</option>
+                <option value="1440" data-i18n="unitDay">days</option>
+              </select>
+            </span>
           </label>
         </div>
         <label><span data-i18n="difficulty">Difficulty</span> <span id="diffLabel" class="stars"></span>
@@ -251,6 +261,10 @@
   </section>
 </main>
 
+<div class="star-box">
+  <span data-i18n="starText">Liked it? A star helps a lot.</span>
+  <a href="https://github.com/shehjadnoor/send-them-a-mission" target="_blank" rel="noopener">⭐ <span data-i18n="starBtn">Star on GitHub</span></a>
+</div>
 <footer data-i18n="footer">Made for friends, partners and brave roommates. Send a dare, watch it happen live.</footer>
 <div id="profileModal" class="modal" hidden>
     <div class="panel modal-card">
@@ -275,6 +289,6 @@
   </div>
 <div id="toast" role="status"></div>
 <canvas id="confetti" hidden></canvas>
-<script type="module" src="js/app.js?v=17"></script>
+<script type="module" src="js/app.js?v=19"></script>
 </body>
 </html>

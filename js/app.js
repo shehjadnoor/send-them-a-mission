@@ -1,6 +1,6 @@
-import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm } from "./mission.js?v=17";
+import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm } from "./mission.js?v=19";
 
-import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile } from "./live.js?v=17";
+import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile } from "./live.js?v=19";
 const $ = (id) => document.getElementById(id);
 const stars = (n) => "★".repeat(n) + "☆".repeat(5 - n);
 const starsHtml = (n) => `<span class="on">${"★".repeat(n)}</span><span class="off">${"☆".repeat(5 - n)}</span>`;
@@ -58,7 +58,7 @@ const STR = {
     statusSeen: "Opened — they are looking at it", streak: (n) => n ? `🔥 ${n} day streak` : "",
     distanceAway: (km) => `📍 ${km} away`, openMap: "Open in Maps",
     winner: (name) => `🏆 ${name} finished first`, joined: (name) => `${name} joined`,
-    statVisited: "visited", profile: "Profile", tabCreate: "Create", tabHof: "Hall of Fame", tabTrack: "Tracking", viewTracking: "View live tracking →", trackEmpty: "No mission yet. Send one, then watch it live here.", proofEither: "Photo or text", proofPhoto: "Photo only", proofTextOpt: "Text answer only", proofNone: "No proof, trust",
+    statVisited: "visited", profile: "Profile", tabCreate: "Create", tabHof: "Hall of Fame", tabTrack: "Tracking", viewTracking: "View live tracking →", trackEmpty: "No mission yet. Send one, then watch it live here.", customTime: "Custom…", unitMin: "minutes", unitHour: "hours", unitDay: "days", starText: "Liked it? A star helps a lot.", starBtn: "Star on GitHub", proofEither: "Photo or text", proofPhoto: "Photo only", proofTextOpt: "Text answer only", proofNone: "No proof, trust",
     trophies: "Trophies", sentTab: "Sent", receivedTab: "Received", badges: "Badges",
     proofType: "Proof needed", saveDare: "Save as my dare", approve: "Approve ✓", reject: "Reject ✗",
     cancelMission: "Cancel mission", proofText: "Your answer / proof text",
@@ -119,14 +119,14 @@ const STR = {
     statusDeclined: "না করে দিছে। আহারে।",
     demoHint: "ডেমো লাইভ: এই ডিভাইসের ট্যাবগুলোর মধ্যে সিঙ্ক হয়। আসল দুই-ফোন লাইভ সিঙ্কের জন্য Firebase যোগ করো (SETUP_LIVE.md)।",
     liveHint: "লাইভ: ও অ্যাকসেপ্ট বা শেষ করলেই এখানে আপডেট দেখবি।",
-    reactionSent: "রিঅ্যাকশন পাঠানো হয়েছে", statSent: "মিশন পাঠানো", statDone: "ডান", statPlayed: "খেলেছে", dailyDare: "আজকের ডেয়ার", useDaily: "এটা নাও",
+    reactionSent: "রিঅ্যাকশন পাঠাইছি — ওর স্ক্রিনে দেখবে", statSent: "মিশন পাঠানো", statDone: "ডান", statPlayed: "খেলেছে", dailyDare: "আজকের ডেয়ার", useDaily: "এটা নাও",
     hearts: "হার্ট", groupMission: "গ্রুপ মিশন (আগে শেষ করলেই জয়)",
     addPin: "ম্যাপ পিন যোগ করো", pinHint: "ম্যাপে ট্যাপ করে পিন বসাও। দোকানে পিন দাও, বাসায় না।",
     history: "তোমার মিশনগুলো", resultCard: "রেজাল্ট কার্ড ডাউনলোড", rematch: "রিম্যাচ: লেভেল +১",
     statusSeen: "খুলেছে — দেখছে এখন", streak: (n) => n ? `🔥 ${bnDigits(n)} দিনের স্ট্রিক` : "",
     distanceAway: (km) => `📍 ${km} দূরে`, openMap: "ম্যাপে খোলো",
     winner: (name) => `🏆 ${name} সবার আগে শেষ করছে`, joined: (name) => `${name} ঢুকছে`,
-    statVisited: "দেখেছে", profile: "প্রোফাইল", tabCreate: "মিশন বানা", tabTrack: "ট্র্যাকিং", viewTracking: "লাইভ ট্র্যাকিং দেখ →", trackEmpty: "এখনো কোনো মিশন নাই। একটা পাঠা, তারপর এখানে লাইভ দেখ।", proofEither: "ছবি বা লেখা", proofPhoto: "শুধু ছবি", proofTextOpt: "শুধু লেখা উত্তর", proofNone: "প্রুফ নাই, বিশ্বাস", tabHof: "হল অব ফেম",
+    statVisited: "দেখেছে", profile: "প্রোফাইল", tabCreate: "মিশন বানা", tabTrack: "ট্র্যাকিং", viewTracking: "লাইভ ট্র্যাকিং দেখ →", trackEmpty: "এখনো কোনো মিশন নাই। একটা পাঠা, তারপর এখানে লাইভ দেখ।", customTime: "নিজের মতো…", unitMin: "মিনিট", unitHour: "ঘণ্টা", unitDay: "দিন", starText: "ভালো লাগছে? একটা স্টার দিলে অনেক উপকার।", starBtn: "GitHub-এ স্টার দে", proofEither: "ছবি বা লেখা", proofPhoto: "শুধু ছবি", proofTextOpt: "শুধু লেখা উত্তর", proofNone: "প্রুফ নাই, বিশ্বাস", tabHof: "হল অব ফেম",
     trophies: "ট্রফি", sentTab: "পাঠাইছি", receivedTab: "পাইছি", badges: "ব্যাজ",
     proofType: "প্রুফ লাগবে", saveDare: "আমার ডেয়ার সেভ কর", approve: "ঠিক আছে ✓", reject: "হয় নাই ✗",
     cancelMission: "মিশন বাতিল", proofText: "তোর উত্তর / প্রুফ",
@@ -167,7 +167,7 @@ function setLang(next, rerender = true) {
   for (const opt of $("categoryInput").options) {
     opt.textContent = lang === "bn" ? CATEGORIES[opt.value].labelBn : CATEGORIES[opt.value].label;
   }
-  for (const opt of $("minutesInput").options) opt.textContent = t("minutes", Number(opt.value));
+  for (const opt of $("minutesInput").options) if (opt.value !== "custom") opt.textContent = t("minutes", Number(opt.value));
   const proofLabels = { either: "proofEither", photo: "proofPhoto", text: "proofTextOpt", none: "proofNone" };
   for (const opt of $("proofTypeInput").options) opt.textContent = t(proofLabels[opt.value]);
   if (rerender) {
@@ -218,7 +218,9 @@ function readForm() {
     place: $("placeInput").value,
     reward: $("rewardInput").value,
     category: $("categoryInput").value,
-    minutes: $("minutesInput").value,
+    minutes: $("minutesInput").value === "custom"
+      ? Math.max(5, Math.min(10080, (Number($("customTimeNum").value) || 45) * Number($("customTimeUnit").value)))
+      : $("minutesInput").value,
     difficulty: $("difficultyInput").value,
     hearts: $("heartsInput").value,
     group: $("groupInput").checked,
@@ -239,7 +241,13 @@ function writeForm(m) {
   $("rewardInput").value = m.reward;
   $("categoryInput").value = m.category;
   $("minutesInput").value = String(m.minutes);
-  if ($("minutesInput").value !== String(m.minutes)) $("minutesInput").value = "60";
+  if ($("minutesInput").value !== String(m.minutes)) {
+    $("minutesInput").value = "custom";
+    if (m.minutes % 1440 === 0) { $("customTimeNum").value = m.minutes / 1440; $("customTimeUnit").value = "1440"; }
+    else if (m.minutes % 60 === 0) { $("customTimeNum").value = m.minutes / 60; $("customTimeUnit").value = "60"; }
+    else { $("customTimeNum").value = m.minutes; $("customTimeUnit").value = "1"; }
+  }
+  $("customTimeBox").hidden = $("minutesInput").value !== "custom";
   $("difficultyInput").value = m.difficulty;
   if (m.hearts) $("heartsInput").value = String(m.hearts);
   $("groupInput").checked = Boolean(m.group);
@@ -331,6 +339,7 @@ function startTracking(id) {
     $("validateBox").hidden = record.status !== "pending";
     $("tabTrack").textContent = t("tabTrack") + (record.status === "pending" ? " ●" : "");
     $("trackProofText").textContent = record.proofText || "";
+    $("sentReactions").textContent = (record.reactions || []).join(" ");
     $("trackProofText").hidden = !record.proofText;
     $("cancelBtn").hidden = ["complete", "failed", "cancelled", "expired"].includes(record.status);
     $("trackStatus").textContent =
@@ -367,7 +376,7 @@ function presetFor(p) {
   return { ...p, title: p.titleBn, details: p.detailsBn, place: p.placeBn, reward: p.rewardBn };
 }
 let presetFilter = "all";
-const TRENDING = ["Eye Trend Test", "If You Laugh, You Lose", "No Phone For 1 Hour", "Oldest Selfie Drop", "Operation Cha Run", "54321 Challenge"];
+const TRENDING = ["Eye Trend Test", "If You Laugh, You Lose", "No Phone For 1 Hour", "Oldest Selfie Drop", "Operation Cha Run", "54321 Challenge", "Group Chat Spam Dare", "Tag List Risk", "Fuchka Speed Round", "Cha Bill On You", "Profile Pic Takeover", "No Scroll Morning"];
 function renderFilters() {
   const box = $("presetFilters");
   if (!box) return;
@@ -405,7 +414,10 @@ function renderPresets() {
 }
 function initCreator() {
   renderPresets();
-  for (const id of ["fromInput", "toInput", "titleInput", "detailsInput", "placeInput", "rewardInput", "categoryInput", "minutesInput", "difficultyInput", "heartsInput", "groupInput"]) {
+  $("minutesInput").addEventListener("change", () => {
+    $("customTimeBox").hidden = $("minutesInput").value !== "custom";
+  });
+  for (const id of ["fromInput", "toInput", "titleInput", "detailsInput", "placeInput", "rewardInput", "categoryInput", "minutesInput", "customTimeNum", "customTimeUnit", "difficultyInput", "heartsInput", "groupInput"]) {
     $(id).addEventListener("input", refresh);
   }
   $("randomBtn").onclick = () => {
@@ -653,9 +665,18 @@ function initReceiver(m, liveId = null, liveRecord = null) {
       }
     }).catch(() => {});
     let lastStatus = "";
+    let lastReactions = -1;
     subscribeLive(liveId, (record) => {
       liveRecord = record;
+      const count = (record.reactions || []).length;
       $("recvReactions").textContent = (record.reactions || []).join(" ");
+      if (lastReactions >= 0 && count > lastReactions) {
+        ping();
+        $("recvReactions").classList.remove("pop");
+        void $("recvReactions").offsetWidth;
+        $("recvReactions").classList.add("pop");
+      }
+      lastReactions = count;
       if (record.proof && !proofData) { proofData = record.proof; }
       if (record.status === lastStatus) return;
       const prev = lastStatus;
