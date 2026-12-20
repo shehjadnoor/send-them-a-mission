@@ -1,6 +1,6 @@
-import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm } from "./mission.js?v=38";
+import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm } from "./mission.js?v=39";
 
-import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile, sha256Hex, newSenderKey } from "./live.js?v=38";
+import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile, sha256Hex, newSenderKey } from "./live.js?v=39";
 const $ = (id) => document.getElementById(id);
 // escape user text before it goes into innerHTML
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g,
@@ -73,7 +73,7 @@ const STR = {
     punishAccept: "Accept punishment", punishSkip: "Skip",
     punishOffer: (p) => `Punishment dare: ${p}`, punishDone: "Punishment accepted. Respect.",
     revengeSend: "Send revenge mission", gaveUpCard: "GAVE UP", linkLoading: "Loading mission…", linkFailed: "Could not load this mission. Check your internet and retry — the link is fine.", levelNext: (xp) => `${xp} XP to next level`, winRate: (p,w,l) => `${p}% completed · ${w} done · ${l} gave up/failed`, videoTooBig: "Video too big (max ~450KB). Send a short clip or paste a video link as text proof.", proofHint: "Up to 4 photos, or one short video", takePhoto: "📷 Take photo", xpHow: "Win: difficulty × 10 + hearts × 5 XP · Give up: −difficulty × 5 XP, streak resets",
-    levelProgress: "Level progress", proofLabel: "Proof", sendReaction: "Send a reaction", youSent: "You sent:", recentForm: "Recent form (last 10 missions)",
+    levelProgress: "Level progress", proofLabel: "Proof", sendReaction: "Send a reaction", youSent: "You sent:", approveKeyFail: "Approve failed: sender key mismatch. Open Tracking in the browser you sent from.", approveNetFail: "Approve failed: connection problem. Tap again.", recentForm: "Recent form (last 10 missions)",
     completionRate: "Completion rate", xpWin: (x) => `Win this: +${x} XP`, recordVideo: "🎥 Record video", fromGallery: "🖼 Gallery",
     approvedText: (m) => `Approved! ${m.from} accepted your proof. Reward: ${m.reward}`,
     rejectedText: (note) => `Rejected: ${note || "not good enough, try again"}`,
@@ -147,7 +147,7 @@ const STR = {
     punishAccept: "শাস্তি মেনে নিলাম", punishSkip: "বাদ দে",
     punishOffer: (p) => `শাস্তির ডেয়ার: ${p}`, punishDone: "শাস্তি মেনে নিছে। রেসপেক্ট।",
     revengeSend: "শোধের মিশন পাঠা", gaveUpCard: "হাল ছাড়ছে", linkLoading: "মিশন লোড হচ্ছে…", linkFailed: "মিশনটা লোড হয় নাই। নেট চেক করে আবার চেষ্টা কর — লিংক ঠিক আছে।", levelNext: (xp) => `পরের লেভেলে ${bnDigits(xp)} XP বাকি`, winRate: (p,w,l) => `${bnDigits(p)}% শেষ · ${bnDigits(w)} ডান · ${bnDigits(l)} হাল ছাড়া/ফেইল`, videoTooBig: "ভিডিও বড় বেশি (সর্বোচ্চ ~৪৫০KB)। ছোট ক্লিপ দে, না হলে লেখা প্রুফে ভিডিও লিংক দে।", proofHint: "সর্বোচ্চ ৪টা ছবি, বা একটা ছোট ভিডিও", takePhoto: "📷 ছবি তোল", xpHow: "জিতলে: কঠিন × ১০ + হার্ট × ৫ XP · হাল ছাড়লে: −কঠিন × ৫ XP, স্ট্রিক শেষ",
-    levelProgress: "লেভেলের অগ্রগতি", proofLabel: "প্রুফ", sendReaction: "রিঅ্যাকশন পাঠা", youSent: "তুই পাঠাইছিস:", recentForm: "শেষ ১০ মিশন (সবুজ = ডান, লাল = হাল ছাড়া)",
+    levelProgress: "লেভেলের অগ্রগতি", proofLabel: "প্রুফ", sendReaction: "রিঅ্যাকশন পাঠা", youSent: "তুই পাঠাইছিস:", approveKeyFail: "Approve হয় নাই: যে ব্রাউজার থেকে পাঠাইছিস সেখান থেকে Tracking খোল।", approveNetFail: "Approve হয় নাই: নেটের সমস্যা। আবার চাপ দে।", recentForm: "শেষ ১০ মিশন (সবুজ = ডান, লাল = হাল ছাড়া)",
     completionRate: "সফলতার হার", xpWin: (x) => `জিতলে পাবি +${bnDigits(x)} XP`, recordVideo: "🎥 ভিডিও কর", fromGallery: "🖼 গ্যালারি",
     approvedText: (m) => `অ্যাপ্রুভ হইছে! ${m.from} প্রুফ মেনে নিছে। রিওয়ার্ড: ${m.reward}`,
     rejectedText: (note) => `হয় নাই: ${note || "আরেকবার চেষ্টা কর"}`,
