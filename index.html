@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=30">
+<link rel="stylesheet" href="style.css?v=33">
 </head>
 <body>
 <header class="top">
@@ -41,10 +41,10 @@
   </div>
 </header>
   <div class="stats" id="statsBar">
-      <div><strong id="statVisited">0</strong><span data-i18n="statVisited">visited</span></div>
-      <div><strong id="statSent">0</strong><span data-i18n="statSent">missions sent</span></div>
-      <div><strong id="statDone">0</strong><span data-i18n="statDone">completed</span></div>
-      <div><strong id="statPlayed">0</strong><span data-i18n="statPlayed">played</span></div>
+      <div><strong id="statVisited">—</strong><span data-i18n="statVisited">visited</span></div>
+      <div><strong id="statSent">—</strong><span data-i18n="statSent">missions sent</span></div>
+      <div><strong id="statDone">—</strong><span data-i18n="statDone">completed</span></div>
+      <div><strong id="statPlayed">—</strong><span data-i18n="statPlayed">played</span></div>
     </div>
 
 <main>
@@ -127,12 +127,16 @@
       <p class="hint" id="trackEmpty" data-i18n="trackEmpty">No mission yet. Send one, then watch it live here.</p>
         <div id="tracking" class="tracking" hidden>
           <p class="kicker"><span id="liveBadge">Demo live</span> · <span data-i18n="tracking">Live tracking</span></p>
+          <h3 id="trackTitle"></h3>
+          <p class="hint" id="trackMeta"></p>
           <p class="track-status" id="trackStatus">—</p>
           <p class="track-clock" id="trackClock"></p>
           <div id="trackParticipants"></div>
+          <p class="hint bar-label" id="trackProofLabel" data-i18n="proofLabel" hidden>Proof</p>
           <img id="trackProof" class="proof" alt="" hidden>
           <video id="trackProofVideo" class="proof" controls playsinline hidden></video>
           <p class="reactions-line" id="sentReactions"></p>
+          <p class="hint bar-label" data-i18n="sendReaction">Send a reaction</p>
           <div class="reactions" id="senderReactions">
             <button data-react="🔥">🔥</button><button data-react="👏">👏</button>
             <button data-react="😂">😂</button><button data-react="❤️">❤️</button>
@@ -160,10 +164,11 @@
       <div class="hof-head">
         <div class="avatar-big" id="hofAvatar">👤</div>
         <div style="flex:1"><h2 id="hofName">—</h2><p class="hint" id="hofStats"></p>
-        <div class="level-bar"><i id="levelFill"></i></div>
+        <p class="hint bar-label" data-i18n="levelProgress">Level progress</p><div class="level-bar"><i id="levelFill"></i></div>
         <p class="hint" id="levelText"></p>
-        <div class="form-dots" id="formDots"></div>
-        <div class="level-bar win-bar"><i id="winFill"></i></div>
+        <p class="hint bar-label" data-i18n="recentForm">Recent form (last 10 missions)</p><div class="form-dots" id="formDots"></div>
+        <p class="hint bar-label" data-i18n="completionRate">Completion rate</p><div class="level-bar win-bar"><i id="winFill"></i></div>
+        <p class="hint" data-i18n="xpHow"></p>
         <p class="hint" id="winText"></p>
       </div>
       </div>
@@ -323,6 +328,6 @@
   </div>
 <div id="toast" role="status"></div>
 <canvas id="confetti" hidden></canvas>
-<script type="module" src="js/app.js?v=30"></script>
+<script type="module" src="js/app.js?v=33"></script>
 </body>
 </html>

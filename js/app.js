@@ -1,6 +1,6 @@
-import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm } from "./mission.js?v=30";
+import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm } from "./mission.js?v=33";
 
-import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile, sha256Hex, newSenderKey } from "./live.js?v=30";
+import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile, sha256Hex, newSenderKey } from "./live.js?v=33";
 const $ = (id) => document.getElementById(id);
 // escape user text before it goes into innerHTML
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g,
@@ -71,7 +71,9 @@ const STR = {
     statusExpired: "Mission expired", needProof: "Add the proof first", resubmit: "Resubmit proof", retry: "Retry", punishLabel: "Punishment dare if they give up (optional)",
     punishAccept: "Accept punishment", punishSkip: "Skip",
     punishOffer: (p) => `Punishment dare: ${p}`, punishDone: "Punishment accepted. Respect.",
-    revengeSend: "Send revenge mission", gaveUpCard: "GAVE UP", linkLoading: "Loading mission…", linkFailed: "Could not load this mission. Check your internet and retry — the link is fine.", levelNext: (xp) => `${xp} XP to next level`, winRate: (p,w,l) => `${p}% completed · ${w} done · ${l} gave up/failed`, videoTooBig: "Video too big (max ~450KB). Send a short clip or paste a video link as text proof.", proofHint: "Up to 4 photos, or one short video", takePhoto: "📷 Take photo", recordVideo: "🎥 Record video", fromGallery: "🖼 Gallery",
+    revengeSend: "Send revenge mission", gaveUpCard: "GAVE UP", linkLoading: "Loading mission…", linkFailed: "Could not load this mission. Check your internet and retry — the link is fine.", levelNext: (xp) => `${xp} XP to next level`, winRate: (p,w,l) => `${p}% completed · ${w} done · ${l} gave up/failed`, videoTooBig: "Video too big (max ~450KB). Send a short clip or paste a video link as text proof.", proofHint: "Up to 4 photos, or one short video", takePhoto: "📷 Take photo", xpHow: "Win: difficulty × 10 + hearts × 5 XP · Give up: −difficulty × 5 XP, streak resets",
+    levelProgress: "Level progress", proofLabel: "Proof", sendReaction: "Send a reaction", youSent: "You sent:", recentForm: "Recent form (last 10 missions)",
+    completionRate: "Completion rate", xpWin: (x) => `Win this: +${x} XP`, recordVideo: "🎥 Record video", fromGallery: "🖼 Gallery",
     approvedText: (m) => `Approved! ${m.from} accepted your proof. Reward: ${m.reward}`,
     rejectedText: (note) => `Rejected: ${note || "not good enough, try again"}`,
     hofEmpty: "Nothing here yet. Send or accept a mission first.",
@@ -142,7 +144,9 @@ const STR = {
     statusExpired: "মিশনের সময় শেষ", needProof: "আগে প্রুফ দে", resubmit: "আবার প্রুফ পাঠা", retry: "আবার চেষ্টা কর", punishLabel: "হাল ছাড়লে শাস্তির ডেয়ার (ঐচ্ছিক)",
     punishAccept: "শাস্তি মেনে নিলাম", punishSkip: "বাদ দে",
     punishOffer: (p) => `শাস্তির ডেয়ার: ${p}`, punishDone: "শাস্তি মেনে নিছে। রেসপেক্ট।",
-    revengeSend: "শোধের মিশন পাঠা", gaveUpCard: "হাল ছাড়ছে", linkLoading: "মিশন লোড হচ্ছে…", linkFailed: "মিশনটা লোড হয় নাই। নেট চেক করে আবার চেষ্টা কর — লিংক ঠিক আছে।", levelNext: (xp) => `পরের লেভেলে ${bnDigits(xp)} XP বাকি`, winRate: (p,w,l) => `${bnDigits(p)}% শেষ · ${bnDigits(w)} ডান · ${bnDigits(l)} হাল ছাড়া/ফেইল`, videoTooBig: "ভিডিও বড় বেশি (সর্বোচ্চ ~৪৫০KB)। ছোট ক্লিপ দে, না হলে লেখা প্রুফে ভিডিও লিংক দে।", proofHint: "সর্বোচ্চ ৪টা ছবি, বা একটা ছোট ভিডিও", takePhoto: "📷 ছবি তোল", recordVideo: "🎥 ভিডিও কর", fromGallery: "🖼 গ্যালারি",
+    revengeSend: "শোধের মিশন পাঠা", gaveUpCard: "হাল ছাড়ছে", linkLoading: "মিশন লোড হচ্ছে…", linkFailed: "মিশনটা লোড হয় নাই। নেট চেক করে আবার চেষ্টা কর — লিংক ঠিক আছে।", levelNext: (xp) => `পরের লেভেলে ${bnDigits(xp)} XP বাকি`, winRate: (p,w,l) => `${bnDigits(p)}% শেষ · ${bnDigits(w)} ডান · ${bnDigits(l)} হাল ছাড়া/ফেইল`, videoTooBig: "ভিডিও বড় বেশি (সর্বোচ্চ ~৪৫০KB)। ছোট ক্লিপ দে, না হলে লেখা প্রুফে ভিডিও লিংক দে।", proofHint: "সর্বোচ্চ ৪টা ছবি, বা একটা ছোট ভিডিও", takePhoto: "📷 ছবি তোল", xpHow: "জিতলে: কঠিন × ১০ + হার্ট × ৫ XP · হাল ছাড়লে: −কঠিন × ৫ XP, স্ট্রিক শেষ",
+    levelProgress: "লেভেলের অগ্রগতি", proofLabel: "প্রুফ", sendReaction: "রিঅ্যাকশন পাঠা", youSent: "তুই পাঠাইছিস:", recentForm: "শেষ ১০ মিশন (সবুজ = ডান, লাল = হাল ছাড়া)",
+    completionRate: "সফলতার হার", xpWin: (x) => `জিতলে পাবি +${bnDigits(x)} XP`, recordVideo: "🎥 ভিডিও কর", fromGallery: "🖼 গ্যালারি",
     approvedText: (m) => `অ্যাপ্রুভ হইছে! ${m.from} প্রুফ মেনে নিছে। রিওয়ার্ড: ${m.reward}`,
     rejectedText: (note) => `হয় নাই: ${note || "আরেকবার চেষ্টা কর"}`,
     hofEmpty: "এখানে এখনো কিছু নাই। আগে একটা মিশন পাঠা বা অ্যাকসেপ্ট কর।",
@@ -212,7 +216,7 @@ function fillCard(prefix, m) {
   $(prefix + "Diff").innerHTML = starsHtml(m.difficulty);
   $(prefix + "Reward").textContent = m.reward;
   const heartsEl = $(prefix + "Hearts");
-  if (heartsEl) heartsEl.textContent = "♥".repeat(m.hearts || 2) + (m.level > 1 ? `  Lv.${m.level}` : "");
+  if (heartsEl) heartsEl.textContent = "♥".repeat(m.hearts || 2) + (m.level > 1 ? `  Lv.${m.level}` : "") + `  ·  ${t("xpWin", (m.difficulty || 2) * 10 + (m.hearts || 2) * 5)}`;
 }
 
 /* creator */
@@ -327,7 +331,7 @@ function renderHistory() {
   box.innerHTML = "";
   for (const h of list) {
     const b = document.createElement("button");
-    b.textContent = `${h.title} → ${h.to}`;
+    b.textContent = `${h.proof ? "📷 " : ""}${h.title} → ${h.to}`;
     b.onclick = () => { switchTab("track"); startTracking(h.id); };
     box.appendChild(b);
   }
@@ -351,16 +355,31 @@ function startTracking(id) {
     $("validateBox").hidden = record.status !== "pending";
     $("tabTrack").textContent = t("tabTrack") + (record.status === "pending" ? " ●" : "");
     $("trackProofText").textContent = record.proofText || "";
-    $("sentReactions").textContent = (record.reactions || []).join(" ");
+    $("trackTitle").textContent = `${record.mission.title} → ${record.mission.to}`;
+    $("trackMeta").textContent = [record.mission.details, record.mission.reward]
+      .filter(Boolean).join(" · ");
+    $("sentReactions").textContent = record.reactions?.length
+      ? `${t("youSent")} ${record.reactions.join(" ")}` : "";
     $("trackProofText").hidden = !record.proofText;
     $("cancelBtn").hidden = ["complete", "failed", "cancelled", "expired"].includes(record.status);
     $("revengeBtn").hidden = !["failed", "declined"].includes(record.status);
     $("trackStatus").textContent =
       record.status === "sent" && record.seenAt ? t("statusSeen") : statusText(record.status);
-    if (record.proof && record.proof.startsWith("data:video")) {
-      $("trackProofVideo").src = record.proof; $("trackProofVideo").hidden = false; $("trackProof").hidden = true;
-    } else if (record.proof) {
-      $("trackProof").src = record.proof; $("trackProof").hidden = false; $("trackProofVideo").hidden = true;
+    // cloud proof is deleted after approval, fall back to the local copy
+    let proof = record.proof || "";
+    if (!proof) {
+      try {
+        proof = JSON.parse(localStorage.getItem("stm-history") || "[]")
+          .find((x) => x.id === record.id)?.proof || "";
+      } catch { /* ignore */ }
+    }
+    $("trackProofLabel").hidden = !proof;
+    if (proof && proof.startsWith("data:video")) {
+      $("trackProofVideo").src = proof; $("trackProofVideo").hidden = false; $("trackProof").hidden = true;
+    } else if (proof) {
+      $("trackProof").src = proof; $("trackProof").hidden = false; $("trackProofVideo").hidden = true;
+    } else {
+      $("trackProof").hidden = true; $("trackProofVideo").hidden = true;
     }
     const parts = record.participants || [];
     $("trackParticipants").innerHTML = parts.map((p) =>
@@ -516,8 +535,15 @@ function initCreator() {
     }
   };
   $("trackCardBtn").onclick = () => {
-    if (currentLive) downloadResultCard(currentLive.mission,
-      currentLive.status === "complete", currentLive.proof || "");
+    if (!currentLive) return;
+    let proof = currentLive.proof || "";
+    if (!proof) {
+      try {
+        proof = JSON.parse(localStorage.getItem("stm-history") || "[]")
+          .find((x) => x.id === currentLive.id)?.proof || "";
+      } catch { /* ignore */ }
+    }
+    downloadResultCard(currentLive.mission, currentLive.status === "complete", proof);
   };
   // approve / reject / cancel
   // sender-only actions prove the key and rotate it, so a key seen in
@@ -722,13 +748,7 @@ function initReceiver(m, liveId = null, liveRecord = null) {
   let proofData = "";
   const syncLive = (patch) => { if (liveId) updateLive(liveId, patch).catch(() => {}); };
   if (liveId) {
-    // visited counts once per mission on this device, not per reload
-    try {
-      if (!localStorage.getItem(`stm-opened-${liveId}`)) {
-        localStorage.setItem(`stm-opened-${liveId}`, "1");
-        bumpCounter("opened");
-      }
-    } catch { bumpCounter("opened"); }
+    // visited is counted once per device at boot, not per mission open
     getLive(liveId).then((record) => {
       if (record && record.status === "sent" && !record.seenAt) {
         updateLive(liveId, { seenAt: Date.now() }).catch(() => {});
@@ -1010,46 +1030,71 @@ function downloadResultCard(m, done, proof, elapsedText = "") {
   const cv = document.createElement("canvas");
   cv.width = 1080; cv.height = 1350;
   const ctx = cv.getContext("2d");
-  ctx.fillStyle = "#070b14"; ctx.fillRect(0, 0, 1080, 1350);
+  const font = (w, s) => `${w} ${s}px 'Hind Siliguri','Noto Sans Bengali',system-ui,sans-serif`;
+  const bg = ctx.createLinearGradient(0, 0, 1080, 1350);
+  bg.addColorStop(0, "#0a1424"); bg.addColorStop(1, "#070b14");
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, 1080, 1350);
+  const glow = ctx.createRadialGradient(920, 90, 40, 920, 90, 640);
+  glow.addColorStop(0, done ? "rgba(61,255,136,.30)" : "rgba(255,93,93,.25)");
+  glow.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, 1080, 1350);
+  // gold double frame
+  ctx.strokeStyle = "rgba(255,194,75,.9)"; ctx.lineWidth = 5;
+  ctx.strokeRect(34, 34, 1012, 1282);
+  ctx.strokeStyle = "rgba(255,194,75,.35)"; ctx.lineWidth = 2;
+  ctx.strokeRect(52, 52, 976, 1246);
   const finish = () => {
-    ctx.fillStyle = "#ffc24b"; ctx.font = "700 34px 'Hind Siliguri','Noto Sans Bengali',system-ui,sans-serif";
-    ctx.fillText(lang === "bn" ? "মিশন রেজাল্ট" : "MISSION RESULT", 80, 130);
-    ctx.fillStyle = "#e8f2ff"; ctx.font = "800 76px 'Hind Siliguri','Noto Sans Bengali',system-ui,sans-serif";
-    wrapText(ctx, m.title, 80, 230, 920, 88, 2);
-    ctx.fillStyle = "#39d5ff"; ctx.font = "600 40px 'Hind Siliguri','Noto Sans Bengali',system-ui,sans-serif";
-    ctx.fillText(STR[lang].forFrom(m.to, m.from), 80, 430);
+    ctx.fillStyle = "rgba(255,194,75,.85)"; ctx.font = font(700, 27);
+    ctx.fillText("SEND THEM A MISSION", 80, 104);
+    ctx.fillStyle = "#ffc24b"; ctx.font = font(700, 36);
+    ctx.fillText(lang === "bn" ? "মিশন রেজাল্ট" : "MISSION RESULT", 80, 160);
+    const titleGrad = ctx.createLinearGradient(80, 0, 1000, 0);
+    titleGrad.addColorStop(0, "#ffffff"); titleGrad.addColorStop(.6, "#b8ffd6");
+    titleGrad.addColorStop(1, "#ffc24b");
+    ctx.fillStyle = titleGrad; ctx.font = font(800, 78);
+    wrapText(ctx, m.title, 80, 252, 920, 90, 2);
+    ctx.fillStyle = "#39d5ff"; ctx.font = font(600, 42);
+    ctx.fillText(STR[lang].forFrom(m.to, m.from), 80, 452);
+    // stamp under the proof, never covering it
     ctx.save();
-    ctx.translate(540, 1050); ctx.rotate(-0.06);
-    ctx.strokeStyle = done ? "#3dff88" : "#ff5d5d"; ctx.lineWidth = 8;
-    ctx.strokeRect(-380, -80, 760, 160);
+    ctx.translate(540, 1128); ctx.rotate(-0.045);
+    ctx.strokeStyle = done ? "#3dff88" : "#ff5d5d"; ctx.lineWidth = 7;
+    ctx.strokeRect(-360, -62, 720, 124);
     ctx.fillStyle = done ? "#3dff88" : "#ff5d5d";
-    ctx.font = "900 72px 'Hind Siliguri','Noto Sans Bengali',system-ui,sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText(done ? (lang === "bn" ? "মিশন সম্পূর্ণ" : "MISSION COMPLETE") : (lang === "bn" ? "মিশন ব্যর্থ" : "MISSION FAILED"), 0, 26);
-    ctx.restore();
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#ff5d8f"; ctx.font = "60px system-ui,sans-serif";
-    ctx.fillText("♥".repeat(m.hearts || 2), 80, 1240);
+    ctx.font = font(900, 62); ctx.textAlign = "center";
+    ctx.fillText(done ? t("stampDone") : t("stampFail"), 0, 22);
+    ctx.restore(); ctx.textAlign = "left";
+    const xp = done ? (m.difficulty || 2) * 10 + (m.hearts || 2) * 5
+      : -(m.difficulty || 2) * 5;
+    ctx.fillStyle = "#ff5d8f"; ctx.font = font(700, 52);
+    ctx.fillText("♥".repeat(m.hearts || 2), 80, 1272);
+    ctx.fillStyle = done ? "#3dff88" : "#ff5d5d"; ctx.font = font(800, 44);
+    ctx.fillText(`${xp > 0 ? "+" : ""}${xp} XP`, 330, 1272);
     if (elapsedText) {
-      ctx.fillStyle = "#c9d9f2"; ctx.font = "700 40px 'Hind Siliguri','Noto Sans Bengali',system-ui,sans-serif";
-      ctx.fillText(elapsedText, 420, 1240);
+      ctx.fillStyle = "#c9d9f2"; ctx.font = font(700, 40);
+      ctx.fillText(elapsedText, 620, 1272);
     }
     const a = document.createElement("a");
     a.download = "mission-result.png";
     a.href = cv.toDataURL("image/png");
     a.click();
+    toast(t("cardDownloaded"));
   };
   if (proof && proof.startsWith("data:image")) {
     const img = new Image();
     img.onload = () => {
+      ctx.fillStyle = "rgba(255,194,75,.85)"; ctx.font = font(700, 27);
+      ctx.fillText(lang === "bn" ? "প্রুফ" : "PROOF", 80, 516);
       ctx.fillStyle = "#0a1220";
-      ctx.beginPath(); ctx.roundRect(80, 480, 920, 420, 24); ctx.fill();
-      const scale = Math.min(920 / img.width, 420 / img.height);
+      ctx.beginPath(); ctx.roundRect(80, 540, 920, 470, 26); ctx.fill();
+      const scale = Math.min(920 / img.width, 470 / img.height);
       const w = img.width * scale, h = img.height * scale;
       ctx.save();
-      ctx.beginPath(); ctx.roundRect(80, 480, 920, 420, 24); ctx.clip();
-      ctx.drawImage(img, 80 + (920 - w) / 2, 480 + (420 - h) / 2, w, h);
+      ctx.beginPath(); ctx.roundRect(80, 540, 920, 470, 26); ctx.clip();
+      ctx.drawImage(img, 80 + (920 - w) / 2, 540 + (470 - h) / 2, w, h);
       ctx.restore();
+      ctx.strokeStyle = "rgba(255,194,75,.55)"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.roundRect(80, 540, 920, 470, 26); ctx.stroke();
       finish();
     };
     img.onerror = finish;
@@ -1226,14 +1271,24 @@ function initProfile() {
 }
 
 /* sound + buzz */
-function ping() {
-  try { navigator.vibrate?.(120); } catch { /* ignore */ }
+function ping(kind = "pop") {
+  try { navigator.vibrate?.(kind === "fail" ? [80, 60, 80] : 60); } catch { /* ignore */ }
   try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const o = ctx.createOscillator(); const g = ctx.createGain();
-    o.frequency.value = 880; g.gain.value = 0.06;
-    o.connect(g); g.connect(ctx.destination);
-    o.start(); o.stop(ctx.currentTime + 0.15);
+    const ctx = ping.ctx || (ping.ctx = new (window.AudioContext || window.webkitAudioContext)());
+    if (ctx.state === "suspended") ctx.resume();
+    const notes = kind === "win" ? [659.25, 783.99, 1046.5]
+      : kind === "fail" ? [392, 311.13]
+      : [880, 1174.66];
+    notes.forEach((freq, i) => {
+      const o = ctx.createOscillator(); const g = ctx.createGain();
+      const start = ctx.currentTime + i * 0.09;
+      o.type = "sine"; o.frequency.value = freq;
+      g.gain.setValueAtTime(0, start);
+      g.gain.linearRampToValueAtTime(0.12, start + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, start + 0.45);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(start); o.stop(start + 0.5);
+    });
   } catch { /* ignore */ }
 }
 
@@ -1360,8 +1415,15 @@ try { savedLang = localStorage.getItem("mission-lang"); } catch { /* private mod
 const startLang = incoming?.lang || back?.lang || savedLang || (navigator.language?.startsWith("bn") ? "bn" : "en");
 $("langEn").onclick = () => { setLang("en"); if (incoming) fillCard("recv", incoming); };
 $("langBn").onclick = () => { setLang("bn"); if (incoming) fillCard("recv", incoming); };
+// visited = unique devices that reached the site, homepage or mission link,
+// counted once per device so refreshes don't inflate it
+try {
+  if (!localStorage.getItem("stm-site-visited")) {
+    localStorage.setItem("stm-site-visited", "1");
+    bumpCounter("opened");
+  }
+} catch { /* private mode: skip rather than count every reload */ }
 subscribeCounters((c) => {
-  // keep the bar hidden until the numbers are worth showing
   $("statsBar").style.display = ""; // troy wants the visited count visible
   const fmt = (n) => lang === "bn" ? bnDigits(n) : String(n);
   $("statVisited").textContent = fmt(c.opened || 0);

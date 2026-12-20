@@ -1,5 +1,5 @@
 // live sync over firestore REST, demo mode without config
-import { FIREBASE_CONFIG } from "./firebase-config.js?v=30";
+import { FIREBASE_CONFIG } from "./firebase-config.js?v=33";
 
 export const liveMode = FIREBASE_CONFIG?.apiKey ? "firebase" : "demo";
 
@@ -177,7 +177,8 @@ export function subscribeCounters(onChange) {
         const d = decFields(doc.fields);
         if (!stopped) onChange({ sent: d.sent || 0, completed: d.completed || 0, opened: d.opened || 0, accepted: d.accepted || 0 });
       } catch {
-        if (!stopped) onChange({ sent: 0, completed: 0, opened: 0, accepted: 0 });
+        // keep the last numbers (or the dashes) instead of flashing fake zeros;
+        // the next poll retries in a few seconds
       }
     };
     poll();
