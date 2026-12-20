@@ -1,5 +1,5 @@
 // live sync over firestore REST, demo mode without config
-import { FIREBASE_CONFIG } from "./firebase-config.js?v=9";
+import { FIREBASE_CONFIG } from "./firebase-config.js?v=15";
 
 export const liveMode = FIREBASE_CONFIG?.apiKey ? "firebase" : "demo";
 
@@ -38,6 +38,7 @@ async function fsFetch(path, options = {}) {
   return res.json();
 }
 
+const localListeners = new Set();
 const channel = "BroadcastChannel" in window ? new BroadcastChannel("send-them-a-mission") : null;
 const localKey = (id) => `live-mission-${id}`;
 
@@ -77,6 +78,7 @@ export async function updateLive(id, patch) {
   const record = { ...JSON.parse(raw), ...patch };
   localStorage.setItem(localKey(id), JSON.stringify(record));
   channel?.postMessage({ id });
+  localListeners.forEach((fn) => fn(id));
 }
 
 export async function getLive(id) {
@@ -115,10 +117,13 @@ export function subscribeLive(id, onChange) {
   const onStorage = (e) => { if (e.key === localKey(id)) emit(); };
   channel?.addEventListener("message", onMsg);
   window.addEventListener("storage", onStorage);
+  const onLocal = (changedId) => { if (changedId === id) emit(); };
+  localListeners.add(onLocal);
   emit();
   return () => {
     channel?.removeEventListener("message", onMsg);
     window.removeEventListener("storage", onStorage);
+    localListeners.delete(onLocal);
   };
 }
 
@@ -157,9 +162,9 @@ export function subscribeCounters(onChange) {
       try {
         const doc = await fsFetch("/counters/global");
         const d = decFields(doc.fields);
-        if (!stopped) onChange({ sent: d.sent || 0, completed: d.completed || 0 });
+        if (!stopped) onChange({ sent: d.sent || 0, completed: d.completed || 0, opened: d.opened || 0, accepted: d.accepted || 0 });
       } catch {
-        if (!stopped) onChange({ sent: 0, completed: 0 });
+        if (!stopped) onChange({ sent: 0, completed: 0, opened: 0, accepted: 0 });
       }
     };
     poll();
@@ -176,4 +181,23 @@ export function subscribeCounters(onChange) {
     channel?.removeEventListener("message", onMsg);
     window.removeEventListener("storage", onStorage);
   };
+}
+
+// cloud profile snapshot under a recovery code
+export async function saveCloudProfile(code, data) {
+  if (liveMode !== "firebase") throw new Error("demo");
+  await fsFetch(`/profiles/${code}?updateMask.fieldPaths=data&updateMask.fieldPaths=updatedAt`, {
+    method: "PATCH",
+    body: JSON.stringify({ fields: encFields({ data: JSON.stringify(data), updatedAt: Date.now() }) }),
+  });
+}
+export async function loadCloudProfile(code) {
+  if (liveMode !== "firebase") return null;
+  try {
+    const doc = await fsFetch(`/profiles/${code}`);
+    const fields = decFields(doc.fields);
+    return fields.data ? JSON.parse(fields.data) : null;
+  } catch {
+    return null;
+  }
 }

@@ -8,15 +8,19 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Send Them a Mission">
 <meta property="og:description" content="Turn any favour into a game quest. Send the link, they get the mission briefing.">
-<meta property="og:image" content="docs/screenshot.png">
+<meta property="og:url" content="https://shehjadnoor.github.io/send-them-a-mission/">
+<meta property="og:image" content="https://shehjadnoor.github.io/send-them-a-mission/docs/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://shehjadnoor.github.io/send-them-a-mission/docs/og.png">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#070b14">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
 <header class="top">
@@ -32,13 +36,15 @@
       <button id="langEn" type="button">EN</button>
       <button id="langBn" type="button">বাংলা</button>
     </div>
+    <button id="profileBtn" class="ghost">👤 <span data-i18n="profile">Profile</span></button>
     <button id="newMissionBtn" class="ghost" hidden>Create your own</button>
   </div>
 </header>
   <div class="stats" id="statsBar">
+      <div><strong id="statVisited">0</strong><span data-i18n="statVisited">visited</span></div>
       <div><strong id="statSent">0</strong><span data-i18n="statSent">missions sent</span></div>
       <div><strong id="statDone">0</strong><span data-i18n="statDone">completed</span></div>
-      <div><strong id="statMode">Demo</strong><span data-i18n="statMode">live sync</span></div>
+      <div><strong id="statPlayed">0</strong><span data-i18n="statPlayed">played</span></div>
     </div>
 
 <main>
@@ -68,6 +74,10 @@
           <input id="proofInput" type="file" accept="image/*">
         </label>
         <img id="proofPreview" class="proof" alt="" hidden>
+        <label id="proofTextLabel"><span data-i18n="proofText">Your answer / proof text</span>
+          <textarea id="proofTextInput" rows="2" maxlength="300"></textarea>
+        </label>
+        <p class="hint" id="rejectNoteText"></p>
         <p class="reactions-line" id="recvReactions"></p>
         <button id="completeBtn" class="primary big" data-i18n="complete">Mission complete</button>
         <button id="giveUpBtn" class="ghost big" data-i18n="giveUp">Give up</button>
@@ -80,6 +90,27 @@
         <button id="resultCardBtn" class="ghost big" data-i18n="resultCard">Download result card</button>
         <button id="rematchBtn" class="ghost big" data-i18n="rematch">Rematch: Level +1</button>
       </div>
+    </div>
+  </section>
+
+  <nav class="tabs" id="mainTabs">
+    <button id="tabCreate" class="active" data-i18n="tabCreate">Create</button>
+    <button id="tabHof" data-i18n="tabHof">Hall of Fame</button>
+  </nav>
+  <section id="hof" hidden>
+    <div class="panel">
+      <div class="hof-head">
+        <div class="avatar-big" id="hofAvatar">👤</div>
+        <div><h2 id="hofName">—</h2><p class="hint" id="hofStats"></p></div>
+      </div>
+      <div class="filters" id="hofFilters">
+        <button data-hof="trophies" class="active" data-i18n="trophies">Trophies</button>
+        <button data-hof="sent" data-i18n="sentTab">Sent</button>
+        <button data-hof="received" data-i18n="receivedTab">Received</button>
+        <button data-hof="badges" data-i18n="badges">Badges</button>
+      </div>
+      <div id="hofList"></div>
+      <div id="rivalBox"></div>
     </div>
   </section>
 
@@ -99,6 +130,7 @@
           <label><span data-i18n="from">From</span><input id="fromInput" maxlength="24" placeholder="Your name"></label>
           <label><span data-i18n="to">To</span><input id="toInput" maxlength="24" placeholder="Their name"></label>
         </div>
+        <div class="filters" id="recentBox"></div>
         <label><span data-i18n="missionTitle">Mission title</span><input id="titleInput" maxlength="60" placeholder="Operation Cha Run"></label>
         <label><span data-i18n="briefing">Briefing</span><textarea id="detailsInput" rows="3" maxlength="220" placeholder="What exactly must they do?"></textarea></label>
         <div class="row2">
@@ -139,7 +171,19 @@
         </div>
         <button id="mapToggle" class="ghost" data-i18n="addPin">Add map pin</button>
         <div id="mapBox" hidden><div id="map"></div><p class="hint" data-i18n="pinHint">Tap the map to drop the pin. Pin the shop, not your home.</p></div>
-        <button id="randomBtn" class="ghost" data-i18n="surprise">Surprise me</button>
+        <label><span data-i18n="proofType">Proof needed</span>
+          <select id="proofTypeInput">
+            <option value="either">Photo or text</option>
+            <option value="photo">Photo only</option>
+            <option value="text">Text answer only</option>
+            <option value="none">No proof, trust</option>
+          </select>
+        </label>
+        <div class="row2">
+          <button id="randomBtn" class="ghost" data-i18n="surprise">Surprise me</button>
+          <button id="saveDareBtn" class="ghost" data-i18n="saveDare">Save as my dare</button>
+        </div>
+        <div class="filters" id="savedDares"></div>
       </div>
 
       <div class="panel">
@@ -163,6 +207,11 @@
           <button id="shareBtn" class="ghost big" data-i18n="share">Share…</button>
           <button id="cardBtn" class="ghost big" data-i18n="downloadCard">Download card</button>
         </div>
+        <div class="quick-share" id="quickShare" hidden>
+          <button data-share="whatsapp">WhatsApp</button>
+          <button data-share="messenger">Messenger</button>
+          <button data-share="facebook">Facebook</button>
+        </div>
         <div id="tracking" class="tracking" hidden>
           <p class="kicker"><span id="liveBadge">Demo live</span> · <span data-i18n="tracking">Live tracking</span></p>
           <p class="track-status" id="trackStatus">—</p>
@@ -173,7 +222,18 @@
             <button data-react="🔥">🔥</button><button data-react="👏">👏</button>
             <button data-react="😂">😂</button><button data-react="❤️">❤️</button>
           </div>
-          <button id="trackCardBtn" class="ghost" data-i18n="resultCard">Download result card</button>
+          <div id="validateBox" hidden>
+            <p class="proof-text" id="trackProofText"></p>
+            <input id="rejectNote" maxlength="120" placeholder="Note if rejecting (optional)">
+            <div class="row2">
+              <button id="approveBtn" class="primary" data-i18n="approve">Approve ✓</button>
+              <button id="rejectBtn" class="ghost" data-i18n="reject">Reject ✗</button>
+            </div>
+          </div>
+          <div class="row2">
+            <button id="trackCardBtn" class="ghost" data-i18n="resultCard">Download result card</button>
+            <button id="cancelBtn" class="ghost" data-i18n="cancelMission">Cancel mission</button>
+          </div>
           <p class="hint" id="trackHint"></p>
         </div>
         <div id="historyBox" hidden><p class="kicker" data-i18n="history">Your missions</p><div id="historyList"></div></div>
@@ -184,8 +244,29 @@
 </main>
 
 <footer data-i18n="footer">Made for friends, partners and brave roommates. Send a dare, watch it happen live.</footer>
+<div id="profileModal" class="modal" hidden>
+    <div class="panel modal-card">
+      <h2 class="panel-title" data-i18n="profile">Profile</h2>
+      <label><span data-i18n="yourName">Your name</span><input id="profileName" maxlength="24"></label>
+      <p class="hint" data-i18n="pickAvatar">Pick an avatar</p>
+      <div class="avatar-grid" id="avatarGrid"></div>
+      <label><span data-i18n="avatarPhoto">Or upload a photo</span><input id="avatarPhoto" type="file" accept="image/*"></label>
+      <div class="row2">
+        <button id="profileSave" class="primary" data-i18n="save">Save</button>
+        <button id="profileClose" class="ghost" data-i18n="close">Close</button>
+      </div>
+      <hr>
+      <p class="hint" data-i18n="cloudHint">Save profile + achievements to cloud with a recovery code. No account.</p>
+      <button id="cloudSave" class="ghost big" data-i18n="cloudSave">Save to cloud</button>
+      <p class="proof-text" id="cloudCode" hidden></p>
+      <label><span data-i18n="restoreCode">Restore with code</span>
+        <input id="restoreInput" maxlength="12" placeholder="XXXX-XXXX" style="text-transform:uppercase">
+      </label>
+      <button id="cloudRestore" class="ghost big" data-i18n="cloudRestore">Restore</button>
+    </div>
+  </div>
 <div id="toast" role="status"></div>
 <canvas id="confetti" hidden></canvas>
-<script type="module" src="js/app.js?v=9"></script>
+<script type="module" src="js/app.js?v=15"></script>
 </body>
 </html>

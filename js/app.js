@@ -1,6 +1,6 @@
-import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm } from "./mission.js?v=9";
+import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm } from "./mission.js?v=15";
 
-import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters } from "./live.js?v=9";
+import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile } from "./live.js?v=15";
 const $ = (id) => document.getElementById(id);
 const stars = (n) => "★".repeat(n) + "☆".repeat(5 - n);
 const starsHtml = (n) => `<span class="on">${"★".repeat(n)}</span><span class="off">${"☆".repeat(5 - n)}</span>`;
@@ -51,26 +51,43 @@ const STR = {
     statusDeclined: "Declined. Ouch.",
     demoHint: "Demo live: syncs across tabs on this device. Connect Firebase (SETUP_LIVE.md) for real two-phone live sync.",
     liveHint: "Live: this panel updates the moment they accept or finish.",
-    reactionSent: "Reaction sent", statSent: "missions sent", statDone: "completed", statMode: "live sync", dailyDare: "Daily dare", useDaily: "Use it",
+    reactionSent: "Reaction sent", statSent: "missions sent", statDone: "completed", statPlayed: "played", dailyDare: "Daily dare", useDaily: "Use it",
     hearts: "Hearts", groupMission: "Group mission (first to finish wins)",
     addPin: "Add map pin", pinHint: "Tap the map to drop the pin. Pin the shop, not your home.",
     history: "Your missions", resultCard: "Download result card", rematch: "Rematch: Level +1",
     statusSeen: "Opened — they are looking at it", streak: (n) => n ? `🔥 ${n} day streak` : "",
     distanceAway: (km) => `📍 ${km} away`, openMap: "Open in Maps",
     winner: (name) => `🏆 ${name} finished first`, joined: (name) => `${name} joined`,
+    statVisited: "visited", profile: "Profile", tabCreate: "Create", tabHof: "Hall of Fame",
+    trophies: "Trophies", sentTab: "Sent", receivedTab: "Received", badges: "Badges",
+    proofType: "Proof needed", saveDare: "Save as my dare", approve: "Approve ✓", reject: "Reject ✗",
+    cancelMission: "Cancel mission", proofText: "Your answer / proof text",
+    yourName: "Your name", pickAvatar: "Pick an avatar", avatarPhoto: "Or upload a photo",
+    save: "Save", close: "Close", statusPending: "Proof submitted — your call",
+    statusWaiting: "Waiting for approval…", statusCancelled: "Mission cancelled",
+    statusExpired: "Mission expired", needProof: "Add the proof first",
+    approvedText: (m) => `Approved! ${m.from} accepted your proof. Reward: ${m.reward}`,
+    rejectedText: (note) => `Rejected: ${note || "not good enough, try again"}`,
+    hofEmpty: "Nothing here yet. Send or accept a mission first.",
+    rival: (name, w, l) => `You vs ${name}: ${w}–${l}`,
+    cloudHint: "Save profile + achievements to cloud with a recovery code. No account.",
+    cloudSave: "Save to cloud", restoreCode: "Restore with code", cloudRestore: "Restore",
+    cloudSaved: (code) => `Your recovery code: ${code} — screenshot it, it restores everything on a new phone.`,
+    cloudRestored: "Profile restored!", cloudNotFound: "Code not found",
+    cloudSaveFailed: "Cloud save failed — check connection / rules",
   },
   bn: {
-    appTitle: "মিশন পাঠাও", tagline: "যেকোনো কাজকে গেমের মিশন বানিয়ে ফেলো।",
-    writeMission: "১ · মিশন লেখো", previewSend: "২ · দেখো আর পাঠাও",
-    from: "কে পাঠাচ্ছে", to: "কার জন্য", missionTitle: "মিশনের নাম", briefing: "বিস্তারিত",
-    location: "জায়গা", reward: "পুরস্কার", forWho: "কার জন্য", timeLimit: "সময়সীমা",
-    difficulty: "কঠিনতা", surprise: "চমকে দাও", copyLink: "মিশনের লিংক কপি করো",
-    share: "শেয়ার করো…", downloadCard: "কার্ড ডাউনলোড", acceptDare: "সাহস থাকলে গ্রহণ করো।",
+    appTitle: "মিশন পাঠাও", tagline: "যেকোনো কাজকে গেমের মিশন বানিয়ে ফেল।",
+    writeMission: "১ · মিশন লেখ", previewSend: "২ · দেখে পাঠিয়ে দে",
+    from: "তোর নাম", to: "কারে পাঠাবি", missionTitle: "মিশনের নাম", briefing: "কী করতে হবে",
+    location: "জায়গা", reward: "রিওয়ার্ড", forWho: "কার জন্য", timeLimit: "সময়",
+    difficulty: "কতটা কঠিন", surprise: "র‍্যান্ডম দে", copyLink: "লিংক কপি কর",
+    share: "শেয়ার কর…", downloadCard: "কার্ড ডাউনলোড", acceptDare: "সাহস আছে? অ্যাকসেপ্ট কর।",
     hint: "লিংকটা মেসেঞ্জার, হোয়াটসঅ্যাপ বা ফেসবুকে পাঠাও। ওরা খুললেই মিশনের বিস্তারিত দেখবে, গ্রহণ করলেই ঘড়ি চলা শুরু। কারো অ্যাকাউন্ট লাগবে না।",
     footer: "বন্ধু, প্রিয়জন আর সাহসী রুমমেটদের জন্য। ডেয়ার পাঠাও, লাইভ দেখো।",
-    accept: "মিশন গ্রহণ করো", decline: "প্রত্যাখ্যান", complete: "মিশন সম্পূর্ণ",
-    giveUp: "হাল ছেড়ে দাও", sendBack: "পাল্টা মিশন পাঠাও", shareResult: "ফলাফল শেয়ার করো",
-    createOwn: "নিজের মিশন বানাও", incoming: "নতুন মিশন এসেছে",
+    accept: "অ্যাকসেপ্ট করলাম", decline: "থাক, পারবো না", complete: "হয়ে গেছে!",
+    giveUp: "হাল ছেড়ে দিলাম", sendBack: "পাল্টা মিশন পাঠা", shareResult: "রেজাল্ট শেয়ার কর",
+    createOwn: "নিজের মিশন বানা", incoming: "নতুন মিশন আসছে",
     forFrom: (to, from) => `${to}-এর জন্য · পাঠিয়েছে ${from}`,
     noBriefing: "আর কোনো বিস্তারিত নেই। তুমি জানো কী করতে হবে।", anywhere: "যেকোনো জায়গায়",
     presetLoaded: "প্রিসেট লোড হয়েছে — এবার নিজের মতো সাজাও",
@@ -79,7 +96,7 @@ const STR = {
     cardDownloaded: "মিশনের কার্ড ডাউনলোড হয়েছে", resultCopied: "ফলাফল কপি হয়েছে",
     copyPrompt: "তোমার মিশনের লিংক কপি করো:",
     accepted: "মিশন গ্রহণ হয়েছে। ঘড়ি চলছে।",
-    stampDone: "মিশন সম্পূর্ণ", stampFail: "মিশন ব্যর্থ",
+    stampDone: "মিশন ডান!", stampFail: "মিশন ফেইল",
     doneText: (m) => `দারুণ, ${m.to}! ${m.from}-এর কাছ থেকে পুরস্কার বুঝে নাও: ${m.reward}।`,
     declineText: (m) => `${m.to} মিশন প্রত্যাখ্যান করেছে। ${m.from} মনে মনে খবর পেয়ে গেছে। লজ্জা: সর্বোচ্চ।`,
     giveUpText: (m) => `${m.to} হাল ছেড়ে দিয়েছে। মিশন এখনো অপরাজিত।`,
@@ -102,13 +119,30 @@ const STR = {
     statusDeclined: "প্রত্যাখ্যান করেছে। আহারে।",
     demoHint: "ডেমো লাইভ: এই ডিভাইসের ট্যাবগুলোর মধ্যে সিঙ্ক হয়। আসল দুই-ফোন লাইভ সিঙ্কের জন্য Firebase যোগ করো (SETUP_LIVE.md)।",
     liveHint: "লাইভ: ও গ্রহণ বা শেষ করলেই এই প্যানেল আপডেট হবে।",
-    reactionSent: "রিঅ্যাকশন পাঠানো হয়েছে", statSent: "মিশন পাঠানো", statDone: "সম্পূর্ণ", statMode: "লাইভ সিঙ্ক", dailyDare: "আজকের ডেয়ার", useDaily: "এটা নাও",
+    reactionSent: "রিঅ্যাকশন পাঠানো হয়েছে", statSent: "মিশন পাঠানো", statDone: "সম্পূর্ণ", statPlayed: "খেলছে", dailyDare: "আজকের ডেয়ার", useDaily: "এটা নাও",
     hearts: "হার্ট", groupMission: "গ্রুপ মিশন (আগে শেষ করলেই জয়)",
     addPin: "ম্যাপ পিন যোগ করো", pinHint: "ম্যাপে ট্যাপ করে পিন বসাও। দোকানে পিন দাও, বাসায় না।",
     history: "তোমার মিশনগুলো", resultCard: "রেজাল্ট কার্ড ডাউনলোড", rematch: "রিম্যাচ: লেভেল +১",
     statusSeen: "খুলেছে — দেখছে এখন", streak: (n) => n ? `🔥 ${bnDigits(n)} দিনের স্ট্রিক` : "",
     distanceAway: (km) => `📍 ${km} দূরে`, openMap: "ম্যাপে খোলো",
-    winner: (name) => `🏆 ${name} সবার আগে শেষ করেছে`, joined: (name) => `${name} যোগ দিয়েছে`,
+    winner: (name) => `🏆 ${name} সবার আগে শেষ করছে`, joined: (name) => `${name} ঢুকছে`,
+    statVisited: "ভিজিট", profile: "প্রোফাইল", tabCreate: "বানা", tabHof: "হল অব ফেম",
+    trophies: "ট্রফি", sentTab: "পাঠাইছি", receivedTab: "পাইছি", badges: "ব্যাজ",
+    proofType: "প্রুফ লাগবে", saveDare: "আমার ডেয়ার সেভ কর", approve: "ঠিক আছে ✓", reject: "হয় নাই ✗",
+    cancelMission: "মিশন বাতিল", proofText: "তোর উত্তর / প্রুফ",
+    yourName: "তোর নাম", pickAvatar: "অ্যাভাটার বাছ", avatarPhoto: "বা ছবি দে",
+    save: "সেভ", close: "বন্ধ কর", statusPending: "প্রুফ আসছে — তোর সিদ্ধান্ত",
+    statusWaiting: "অ্যাপ্রুভের অপেক্ষায়…", statusCancelled: "মিশন বাতিল",
+    statusExpired: "মিশনের সময় শেষ", needProof: "আগে প্রুফ দে",
+    approvedText: (m) => `অ্যাপ্রুভ হইছে! ${m.from} প্রুফ মেনে নিছে। রিওয়ার্ড: ${m.reward}`,
+    rejectedText: (note) => `হয় নাই: ${note || "আরেকবার চেষ্টা কর"}`,
+    hofEmpty: "এখানে এখনো কিছু নাই। আগে একটা মিশন পাঠা বা অ্যাকসেপ্ট কর।",
+    rival: (name, w, l) => `তুই vs ${name}: ${bnDigits(w)}–${bnDigits(l)}`,
+    cloudHint: "প্রোফাইল + অ্যাচিভমেন্ট ক্লাউডে সেভ কর রিকভারি কোড দিয়ে। অ্যাকাউন্ট লাগবে না।",
+    cloudSave: "ক্লাউডে সেভ কর", restoreCode: "কোড দিয়ে ফিরিয়ে আন", cloudRestore: "ফিরিয়ে আন",
+    cloudSaved: (code) => `তোর রিকভারি কোড: ${code} — স্ক্রিনশট নিয়ে রাখ, নতুন ফোনে সব ফিরে আসবে।`,
+    cloudRestored: "প্রোফাইল ফিরে আসছে!", cloudNotFound: "কোডটা পাওয়া যায় নাই",
+    cloudSaveFailed: "ক্লাউডে সেভ হয় নাই — নেট / রুলস চেক কর",
   },
 };
 let lang = "en";
@@ -188,6 +222,8 @@ function readForm() {
     group: $("groupInput").checked,
     lat: pinCoords?.lat ?? null, lng: pinCoords?.lng ?? null,
     daily: dailyKey, level: missionLevel,
+    proofType: $("proofTypeInput").value,
+    avatar: getProfile()?.avatar || "",
     lang,
   });
 }
@@ -208,6 +244,7 @@ function writeForm(m) {
   pinCoords = m.lat != null ? { lat: m.lat, lng: m.lng } : null;
   dailyKey = m.daily || "";
   missionLevel = m.level || 1;
+  if (m.proofType) $("proofTypeInput").value = m.proofType;
   refresh();
 }
 
@@ -229,8 +266,16 @@ async function liveMissionLink(m) {
     const record = await createLiveMission(m);
     currentLive = record;
     saveHistory(record);
+    try {
+      const recent = JSON.parse(localStorage.getItem("stm-recent") || "[]")
+        .filter((n) => n !== m.to);
+      recent.unshift(m.to);
+      localStorage.setItem("stm-recent", JSON.stringify(recent.slice(0, 5)));
+      window.__renderRecent?.();
+    } catch { /* ignore */ }
+    $("quickShare").hidden = false;
     startTracking(record.id);
-    return `${location.origin}${location.pathname}?live=${record.id}&m=${encodeMission(m)}`;
+    return `${location.origin}${location.pathname}?m=${record.id}`;
   } catch {
     return missionLink(m);
   }
@@ -239,7 +284,8 @@ function statusText(status) {
   return {
     sent: t("statusSent"), accepted: t("statusAccepted"),
     complete: t("statusComplete"), failed: t("statusFailed"),
-    declined: t("statusDeclined"),
+    declined: t("statusDeclined"), pending: t("statusPending"),
+    cancelled: t("statusCancelled"), expired: t("statusExpired"),
   }[status] || status;
 }
 function saveHistory(record) {
@@ -270,8 +316,18 @@ function startTracking(id) {
   $("liveBadge").textContent = liveMode === "firebase" ? "Live" : "Demo live";
   $("trackHint").textContent = liveMode === "firebase" ? t("liveHint") : t("demoHint");
   unsubTrack?.();
+  let lastStatus = "";
   unsubTrack = subscribeLive(id, (record) => {
+    if (record.status !== lastStatus && lastStatus) ping();
+    lastStatus = record.status;
+    if (record.status === "sent" && Date.now() - record.createdAt > 24 * 3600 * 1000) {
+      record = { ...record, status: "expired" };
+    }
     currentLive = record;
+    $("validateBox").hidden = record.status !== "pending";
+    $("trackProofText").textContent = record.proofText || "";
+    $("trackProofText").hidden = !record.proofText;
+    $("cancelBtn").hidden = ["complete", "failed", "cancelled", "expired"].includes(record.status);
     $("trackStatus").textContent =
       record.status === "sent" && record.seenAt ? t("statusSeen") : statusText(record.status);
     if (record.proof) { $("trackProof").src = record.proof; $("trackProof").hidden = false; }
@@ -420,8 +476,76 @@ function initCreator() {
     if (currentLive) downloadResultCard(currentLive.mission,
       currentLive.status === "complete", currentLive.proof || "");
   };
+  // approve / reject / cancel
+  $("approveBtn").onclick = async () => {
+    if (!currentLive) return;
+    await updateLive(currentLive.id, { status: "complete" });
+    bumpCounter("completed");
+    ping();
+  };
+  $("rejectBtn").onclick = async () => {
+    if (!currentLive) return;
+    await updateLive(currentLive.id, {
+      status: "accepted", note: $("rejectNote").value.trim(),
+      deadline: Date.now() + currentLive.mission.minutes * 60 * 1000,
+    });
+    $("rejectNote").value = "";
+  };
+  $("cancelBtn").onclick = async () => {
+    if (currentLive) await updateLive(currentLive.id, { status: "cancelled" });
+  };
+  // recent opponents
+  const renderRecent = () => {
+    let list = [];
+    try { list = JSON.parse(localStorage.getItem("stm-recent") || "[]"); } catch { /* ignore */ }
+    $("recentBox").innerHTML = "";
+    for (const name of list) {
+      const b = document.createElement("button");
+      b.textContent = name;
+      b.onclick = () => { $("toInput").value = name; refresh(); };
+      $("recentBox").appendChild(b);
+    }
+  };
+  window.__renderRecent = renderRecent;
+  renderRecent();
+  // saved dares
+  const renderSaved = () => {
+    let list = [];
+    try { list = JSON.parse(localStorage.getItem("stm-saved-dares") || "[]"); } catch { /* ignore */ }
+    $("savedDares").innerHTML = "";
+    for (const d of list) {
+      const b = document.createElement("button");
+      b.textContent = `★ ${d.title}`;
+      b.onclick = () => writeForm({ ...d, from: $("fromInput").value, to: $("toInput").value });
+      $("savedDares").appendChild(b);
+    }
+  };
+  $("saveDareBtn").onclick = () => {
+    try {
+      const list = JSON.parse(localStorage.getItem("stm-saved-dares") || "[]");
+      list.unshift(readForm());
+      localStorage.setItem("stm-saved-dares", JSON.stringify(list.slice(0, 10)));
+    } catch { /* ignore */ }
+    renderSaved();
+    toast(t("saveDare"));
+  };
+  renderSaved();
+  // quick share
+  document.querySelectorAll("#quickShare button").forEach((b) => {
+    b.onclick = async () => {
+      const url = await liveMissionLink(readForm());
+      const text = encodeURIComponent(url);
+      const targets = {
+        whatsapp: `https://wa.me/?text=${text}`,
+        messenger: `https://m.me/?link=${text}`,
+        facebook: `https://www.facebook.com/sharer/sharer.php?u=${text}`,
+      };
+      window.open(targets[b.dataset.share], "_blank");
+    };
+  });
   renderHistory();
-  writeForm({ ...presetFor(PRESETS[0]), from: "", to: "" });
+  const prof = getProfile();
+  writeForm({ ...presetFor(PRESETS[0]), from: prof?.name || "", to: "" });
   // reopen tracking for the most recent mission
   try {
     const list = JSON.parse(localStorage.getItem("stm-history") || "[]");
@@ -491,8 +615,10 @@ function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
 }
 
 /* receiver */
-function initReceiver(m, liveId = null) {
+function initReceiver(m, liveId = null, liveRecord = null) {
   $("creator").hidden = true;
+  $("dailyBanner").hidden = true;
+  $("mainTabs").hidden = true;
   $("receiver").hidden = false;
   $("newMissionBtn").hidden = false;
   $("newMissionBtn").onclick = () => { location.href = location.pathname; };
@@ -502,15 +628,50 @@ function initReceiver(m, liveId = null) {
   let proofData = "";
   const syncLive = (patch) => { if (liveId) updateLive(liveId, patch).catch(() => {}); };
   if (liveId) {
-    bumpCounter("opened");
+    // visited counts once per mission on this device, not per reload
+    try {
+      if (!localStorage.getItem(`stm-opened-${liveId}`)) {
+        localStorage.setItem(`stm-opened-${liveId}`, "1");
+        bumpCounter("opened");
+      }
+    } catch { bumpCounter("opened"); }
     getLive(liveId).then((record) => {
       if (record && record.status === "sent" && !record.seenAt) {
         updateLive(liveId, { seenAt: Date.now() }).catch(() => {});
       }
     }).catch(() => {});
+    let lastStatus = "";
     subscribeLive(liveId, (record) => {
+      liveRecord = record;
       $("recvReactions").textContent = (record.reactions || []).join(" ");
       if (record.proof && !proofData) { proofData = record.proof; }
+      if (record.status === lastStatus) return;
+      const prev = lastStatus;
+      lastStatus = record.status;
+      // prev is "" on first load, so a verdict that landed while this
+      // tab was closed still has to show instead of a fresh accept button
+      if (record.status === "complete" && (prev === "pending" || (prev === "" && state?.status !== "complete"))) {
+        if (prev === "pending") ping();
+        finish(true, t("approvedText", m), prev === "pending", "complete", true);
+      } else if (record.status === "accepted" && (prev === "pending" || (prev === "" && state?.status === "pending"))) {
+        ping();
+        save({ status: "running", deadline: record.deadline, startedAt: state?.startedAt });
+        $("rejectNoteText").textContent = t("rejectedText", record.note);
+        runTimer();
+      } else if (record.status === "accepted" && prev === "" && !state && record.deadline) {
+        // accepted on another device/browser, resume the same clock here
+        save({ status: "running", deadline: record.deadline, startedAt: Date.now() });
+        runTimer();
+      } else if (record.status === "pending" && prev === "") {
+        showWaiting();
+      } else if (record.status === "sent" && Date.now() - record.createdAt > 24 * 3600 * 1000
+          && !["running", "pending", "complete", "failed"].includes(state?.status)) {
+        showExpired();
+      } else if (["declined", "failed"].includes(record.status) && prev === "" && state?.status !== "failed") {
+        finish(false, t("endedText", m), false, record.status, true);
+      } else if (record.status === "cancelled" && state?.status !== "failed") {
+        finish(false, t("statusCancelled"), false, "cancelled", true);
+      }
     });
   }
   if (m.lat != null && m.lng != null) {
@@ -525,6 +686,9 @@ function initReceiver(m, liveId = null) {
       }, () => {}, { timeout: 5000 });
     }
   }
+  const pt = m.proofType || "either";
+  document.querySelector(".proof-label").hidden = pt === "none" || pt === "text";
+  $("proofTextLabel").hidden = pt === "none" || pt === "photo";
   $("proofInput").addEventListener("change", async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -546,7 +710,10 @@ function initReceiver(m, liveId = null) {
   function finish(done, text, celebrate = true, liveStatus = null, replay = false) {
     clearInterval(tick);
     // reopened a finished link, just show the stamp
-    if (!replay) save({ status: done ? "complete" : "failed", at: Date.now(), startedAt: state?.startedAt });
+    save({ status: done ? "complete" : "failed", at: Date.now(), startedAt: state?.startedAt });
+    logReceived({ id: liveId || key, title: m.title, from: m.from,
+      status: done ? "complete" : "failed", difficulty: m.difficulty,
+      hearts: m.hearts, proof: proofData, at: Date.now() });
     if (!replay) syncLive({ status: liveStatus || (done ? "complete" : "failed"), proof: proofData });
     if (!replay && done && liveId) bumpCounter("completed");
     if (!replay && done && m.daily) {
@@ -577,6 +744,22 @@ function initReceiver(m, liveId = null) {
     $("doneText").textContent = text;
     if (done && celebrate) confetti();
   }
+  function showWaiting() {
+    clearInterval(tick);
+    show("recvDone");
+    $("doneStamp").textContent = "⏳";
+    $("doneStamp").classList.remove("failed");
+    $("doneText").textContent = t("statusWaiting");
+  }
+  function showExpired() {
+    clearInterval(tick);
+    save({ status: "failed", at: Date.now(), startedAt: state?.startedAt });
+    show("recvDone");
+    const stamp = $("doneStamp");
+    stamp.textContent = t("stampFail");
+    stamp.classList.add("failed");
+    $("doneText").textContent = t("statusExpired");
+  }
   function runTimer() {
     show("recvRunning");
     const total = m.minutes * 60 * 1000;
@@ -601,10 +784,17 @@ function initReceiver(m, liveId = null) {
   }
 
   $("acceptBtn").onclick = () => {
+    if (liveRecord?.status === "sent" && Date.now() - liveRecord.createdAt > 24 * 3600 * 1000) {
+      showExpired();
+      return;
+    }
     const deadline = Date.now() + m.minutes * 60 * 1000;
     save({ status: "running", deadline, startedAt: Date.now() });
     syncLive({ status: "accepted", deadline });
     if (liveId) bumpCounter("accepted");
+    if (!getProfile()) saveProfile({ name: m.to, avatar: "🦊", photo: "" });
+    logReceived({ id: liveId || key, title: m.title, from: m.from, status: "running",
+      difficulty: m.difficulty, hearts: m.hearts, at: Date.now() });
     if (m.group && liveId) {
       getLive(liveId).then((record) => {
         if (!record) return;
@@ -618,7 +808,25 @@ function initReceiver(m, liveId = null) {
     runTimer();
   };
   $("declineBtn").onclick = () => finish(false, t("declineText", m), true, "declined");
-  $("completeBtn").onclick = () => finish(true, t("doneText", m));
+  $("completeBtn").onclick = () => {
+    const proofText = $("proofTextInput").value.trim();
+    const pt = m.proofType || "either";
+    if ((pt === "photo" && !proofData) ||
+        (pt === "text" && !proofText) ||
+        (pt === "either" && !proofData && !proofText)) {
+      toast(t("needProof"));
+      return;
+    }
+    if (liveId && pt !== "none") {
+      clearInterval(tick);
+      save({ status: "pending", startedAt: state?.startedAt });
+      syncLive({ status: "pending", proof: proofData, proofText });
+      showWaiting();
+      ping();
+    } else {
+      finish(true, t("doneText", m));
+    }
+  };
   $("giveUpBtn").onclick = () => finish(false, t("giveUpText", m));
   $("counterBtn").onclick = () => {
     const back = { ...m, from: m.to, to: m.from, title: "", details: "", reward: "" };
@@ -648,6 +856,7 @@ function initReceiver(m, liveId = null) {
   else if (state?.status === "running") finish(false, t("timeoutText", m), false);
   else if (state?.status === "complete") finish(true, t("doneText", m), false, null, true);
   else if (state?.status === "failed") finish(false, t("endedText", m), false, null, true);
+  else if (state?.status === "pending") showWaiting();
   else show("recvActions");
 }
 
@@ -747,12 +956,212 @@ function confetti() {
   })(start);
 }
 
+
+/* profile, stored on device */
+const AVATARS = ["🦊","🐯","🚀","🔥","🐼","🦁","🐸","👾","🎮","⚡","🌙","🍵"];
+function getProfile() {
+  try { return JSON.parse(localStorage.getItem("stm-profile") || "null"); } catch { return null; }
+}
+function saveProfile(p) {
+  try { localStorage.setItem("stm-profile", JSON.stringify(p)); } catch { /* ignore */ }
+  renderProfileBtn();
+}
+function renderProfileBtn() {
+  const p = getProfile();
+  $("profileBtn").innerHTML = p
+    ? `${p.photo ? `<img src="${p.photo}" style="width:22px;height:22px;border-radius:50%;vertical-align:-6px">` : (p.avatar || "👤")} ${p.name}`
+    : `👤 ${t("profile")}`;
+}
+let pickedAvatar = "🦊";
+let pickedPhoto = "";
+function initProfile() {
+  renderProfileBtn();
+  const grid = $("avatarGrid");
+  grid.innerHTML = "";
+  for (const av of AVATARS) {
+    const b = document.createElement("button");
+    b.textContent = av;
+    b.onclick = () => {
+      pickedAvatar = av; pickedPhoto = "";
+      grid.querySelectorAll("button").forEach((x) => x.classList.toggle("active", x === b));
+    };
+    grid.appendChild(b);
+  }
+  $("profileBtn").onclick = () => {
+    const p = getProfile();
+    $("profileName").value = p?.name || "";
+    pickedAvatar = p?.avatar || "🦊";
+    pickedPhoto = p?.photo || "";
+    $("profileModal").hidden = false;
+  };
+  $("profileClose").onclick = () => { $("profileModal").hidden = true; };
+  $("avatarPhoto").addEventListener("change", async (e) => {
+    const f = e.target.files?.[0];
+    if (f) pickedPhoto = await compressPhoto(f);
+  });
+  const snapshot = () => {
+    const grab = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } };
+    // proof photos stay on device, trophies/xp/badges only need the rest
+    const received = (grab("stm-received") || []).map(({ proof, ...rest }) => rest);
+    return {
+      profile: getProfile(), history: grab("stm-history"), received,
+      recent: grab("stm-recent"), saved: grab("stm-saved-dares"),
+      streak: grab("stm-streak"), streakDay: localStorage.getItem("stm-streak-day"),
+    };
+  };
+  $("cloudSave").onclick = async () => {
+    let code = localStorage.getItem("stm-cloud-code");
+    if (!code) {
+      const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+      const part = () => [...crypto.getRandomValues(new Uint8Array(4))]
+        .map((b) => chars[b % chars.length]).join("");
+      code = `${part()}-${part()}`;
+      localStorage.setItem("stm-cloud-code", code);
+    }
+    try {
+      await saveCloudProfile(code.replace("-", ""), snapshot());
+      $("cloudCode").hidden = false;
+      $("cloudCode").textContent = t("cloudSaved", code);
+    } catch { toast(t("cloudSaveFailed")); }
+  };
+  $("cloudRestore").onclick = async () => {
+    const code = $("restoreInput").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (code.length < 6) return;
+    const data = await loadCloudProfile(code);
+    if (!data) { toast(t("cloudNotFound")); return; }
+    const put = (k, v) => { if (v != null) localStorage.setItem(k, JSON.stringify(v)); };
+    put("stm-profile", data.profile);
+    put("stm-history", data.history);
+    put("stm-received", data.received);
+    put("stm-recent", data.recent);
+    put("stm-saved-dares", data.saved);
+    put("stm-streak", data.streak);
+    if (data.streakDay) localStorage.setItem("stm-streak-day", data.streakDay);
+    localStorage.setItem("stm-cloud-code",
+      `${code.slice(0, 4)}-${code.slice(4)}`);
+    renderProfileBtn();
+    toast(t("cloudRestored"));
+    setTimeout(() => location.reload(), 700);
+  };
+  $("profileSave").onclick = () => {
+    const name = $("profileName").value.trim();
+    if (!name) return;
+    saveProfile({ name, avatar: pickedAvatar, photo: pickedPhoto });
+    $("profileModal").hidden = true;
+    if (!$("creator").hidden && !$("fromInput").value) { $("fromInput").value = name; refresh(); }
+  };
+}
+
+/* sound + buzz */
+function ping() {
+  try { navigator.vibrate?.(120); } catch { /* ignore */ }
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator(); const g = ctx.createGain();
+    o.frequency.value = 880; g.gain.value = 0.06;
+    o.connect(g); g.connect(ctx.destination);
+    o.start(); o.stop(ctx.currentTime + 0.15);
+  } catch { /* ignore */ }
+}
+
+/* hall of fame */
+function receivedLog() {
+  try { return JSON.parse(localStorage.getItem("stm-received") || "[]"); } catch { return []; }
+}
+function logReceived(entry) {
+  try {
+    const list = receivedLog().filter((x) => x.id !== entry.id);
+    list.unshift(entry);
+    localStorage.setItem("stm-received", JSON.stringify(list.slice(0, 50)));
+  } catch { /* ignore */ }
+}
+let hofTab = "trophies";
+function initHof() {
+  $("tabCreate").onclick = () => switchTab(false);
+  $("tabHof").onclick = () => switchTab(true);
+  document.querySelectorAll("#hofFilters button").forEach((b) => {
+    b.onclick = () => {
+      hofTab = b.dataset.hof;
+      document.querySelectorAll("#hofFilters button").forEach((x) => x.classList.toggle("active", x === b));
+      renderHof();
+    };
+  });
+}
+function switchTab(hof) {
+  $("hof").hidden = !hof;
+  $("creator").hidden = hof;
+  $("dailyBanner").hidden = hof;
+  $("tabCreate").classList.toggle("active", !hof);
+  $("tabHof").classList.toggle("active", hof);
+  if (hof) renderHof();
+}
+function renderHof() {
+  const p = getProfile();
+  const sent = (() => { try { return JSON.parse(localStorage.getItem("stm-history") || "[]"); } catch { return []; } })();
+  const received = receivedLog();
+  const wins = received.filter((x) => x.status === "complete");
+  const xp = wins.reduce((sum, x) => sum + (x.difficulty || 2) * 10 + (x.hearts || 2) * 5, 0);
+  const level = Math.floor(xp / 100) + 1;
+  let streak = 0;
+  try { streak = Number(localStorage.getItem("stm-streak") || 0); } catch { /* ignore */ }
+  $("hofName").textContent = p?.name || "—";
+  $("hofAvatar").innerHTML = p?.photo ? `<img src="${p.photo}">` : (p?.avatar || "👤");
+  $("hofStats").textContent =
+    `Lv.${level} · ${xp} XP · 🔥 ${streak} · ${t("sentTab")} ${sent.length} · ${t("receivedTab")} ${received.length} · ✓ ${wins.length}`;
+  const list = $("hofList");
+  if (hofTab === "trophies") {
+    list.innerHTML = wins.length
+      ? `<div class="trophy-grid">${wins.map((x) => `
+        <div class="trophy">${x.proof ? `<img src="${x.proof}">` : `<div style="font-size:44px">🏆</div>`}
+        <strong>${x.title}</strong><br><span>${"♥".repeat(x.hearts || 2)}</span>
+        <p class="stamp-mini">${t("stampDone")}</p><span>${x.from || ""}</span></div>`).join("")}</div>`
+      : `<p class="hint">${t("hofEmpty")}</p>`;
+  } else if (hofTab === "sent") {
+    list.innerHTML = sent.length
+      ? sent.map((x) => `<div class="hof-item" data-track="${x.id}"><strong>${x.title}</strong><span>→ ${x.to}</span></div>`).join("")
+      : `<p class="hint">${t("hofEmpty")}</p>`;
+    list.querySelectorAll("[data-track]").forEach((el) => {
+      el.onclick = () => { switchTab(false); startTracking(el.dataset.track); };
+    });
+  } else if (hofTab === "received") {
+    list.innerHTML = received.length
+      ? received.map((x) => `<div class="hof-item"><strong>${x.title}</strong><span>${x.from} · ${x.status}</span></div>`).join("")
+      : `<p class="hint">${t("hofEmpty")}</p>`;
+  } else {
+    const badges = [
+      ["🩸", "First Blood", wins.length >= 1],
+      ["🍵", "Cha Runner", wins.filter((x) => /cha|চা/i.test(x.title)).length >= 3],
+      ["👑", "Unbeatable", wins.length >= 10],
+      ["💀", "Daredevil", wins.some((x) => x.difficulty >= 5)],
+      ["📣", "Social", sent.length >= 5],
+      ["🔥", "On Fire", streak >= 3],
+      ["🏆", "Champion", wins.length >= 25],
+      ["⚔️", "Rival", received.length >= 5],
+    ];
+    list.innerHTML = `<div class="badge-grid">${badges.map(([icon, name, got]) =>
+      `<div class="badge ${got ? "" : "locked"}"><div class="b-icon">${icon}</div><strong>${name}</strong></div>`).join("")}</div>`;
+  }
+  // rival record
+  const byPerson = {};
+  for (const x of received) {
+    byPerson[x.from] = byPerson[x.from] || { w: 0, l: 0 };
+    if (x.status === "complete") byPerson[x.from].w++;
+    else if (x.status === "failed") byPerson[x.from].l++;
+  }
+  const rivals = Object.entries(byPerson).filter(([, v]) => v.w + v.l >= 2);
+  $("rivalBox").innerHTML = rivals.length
+    ? rivals.map(([name, v]) => `<p class="participant">⚔️ ${t("rival", name, v.w, v.l)}</p>`).join("")
+    : "";
+}
+
 /* boot */
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
   navigator.serviceWorker.register("sw.js").catch(() => { /* offline is a bonus */ });
 }
 const params = new URLSearchParams(location.search);
-const incoming = decodeMission(params.get("m"));
+const mParam = params.get("m") || "";
+const shortId = mParam && mParam.length <= 24 && !mParam.includes("=") ? mParam : null;
+const incoming = shortId ? null : decodeMission(mParam);
 const back = decodeMission(params.get("back"));
 let savedLang = null;
 try { savedLang = localStorage.getItem("mission-lang"); } catch { /* private mode */ }
@@ -761,13 +1170,24 @@ $("langEn").onclick = () => { setLang("en"); if (incoming) fillCard("recv", inco
 $("langBn").onclick = () => { setLang("bn"); if (incoming) fillCard("recv", incoming); };
 subscribeCounters((c) => {
   const fmt = (n) => lang === "bn" ? bnDigits(n) : String(n);
+  $("statVisited").textContent = fmt(c.opened || 0);
   $("statSent").textContent = fmt(c.sent);
   $("statDone").textContent = fmt(c.completed);
-  $("statMode").textContent = liveMode === "firebase" ? "Live" : "Demo";
+  $("statPlayed").textContent = fmt(c.accepted || 0);
 });
 setLang(startLang, false);
-if (incoming) {
-  initReceiver(incoming, params.get("live"));
+initProfile();
+initHof();
+if (shortId || params.get("live")) {
+  const liveId = shortId || params.get("live");
+  getLive(liveId).then((record) => {
+    if (record?.mission) {
+      if (record.mission.lang) setLang(record.mission.lang, false);
+      initReceiver(cleanMission(record.mission), liveId, record);
+    } else initCreator();
+  }).catch(() => initCreator());
+} else if (incoming) {
+  initReceiver(incoming, null);
 } else {
   initCreator();
   if (back) {

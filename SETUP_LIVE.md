@@ -33,7 +33,8 @@ service cloud.firestore {
                     && request.resource.data.mission.keys().hasOnly(
                         ['from', 'to', 'title', 'details', 'place', 'reward',
                          'difficulty', 'minutes', 'category', 'lang', 'nonce',
-                         'hearts', 'group', 'lat', 'lng', 'daily', 'level'])
+                         'hearts', 'group', 'lat', 'lng', 'daily', 'level',
+                         'proofType', 'avatar', 'avatarColor'])
                     && request.resource.data.mission.title is string
                     && request.resource.data.mission.title.size() <= 60
                     && request.resource.data.mission.details.size() <= 220;
@@ -42,7 +43,9 @@ service cloud.firestore {
       // created time never change, status follows sent -> accepted ->
       // complete/failed (or sent -> declined), proof stays small
       allow update: if request.resource.data.diff(resource.data)
-                          .affectedKeys().hasOnly(['status', 'deadline', 'proof', 'reactions', 'seenAt', 'participants'])
+                          .affectedKeys().hasOnly(['status', 'deadline', 'proof', 'reactions', 'seenAt', 'participants', 'proofText', 'note'])
+                    && request.resource.data.get('proofText', '').size() <= 300
+                    && request.resource.data.get('note', '').size() <= 120
                     && request.resource.data.get('participants', []).size() <= 50
                     && request.resource.data.reactions.size() <= 30
                     && request.resource.data.proof.size() <= 700000
@@ -50,10 +53,21 @@ service cloud.firestore {
                       // sender reactions, any time
                       request.resource.data.status == resource.data.status
                       || (resource.data.status == 'sent'
-                          && request.resource.data.status in ['accepted', 'declined'])
+                          && request.resource.data.status in ['accepted', 'declined', 'cancelled'])
                       || (resource.data.status == 'accepted'
-                          && request.resource.data.status in ['complete', 'failed'])
+                          && request.resource.data.status in ['complete', 'failed', 'pending', 'cancelled'])
+                      || (resource.data.status == 'pending'
+                          && request.resource.data.status in ['complete', 'accepted', 'cancelled'])
                     );
+    }
+
+    match /profiles/{code} {
+      // recovery-code profile snapshot, code is the key
+      allow get: if true;
+      allow list, delete: if false;
+      allow create, update: if request.resource.data.keys().hasOnly(['data', 'updatedAt'])
+                    && request.resource.data.data is string
+                    && request.resource.data.data.size() <= 400000;
     }
 
     match /counters/global {
