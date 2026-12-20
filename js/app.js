@@ -1,6 +1,6 @@
-import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm } from "./mission.js?v=35";
+import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm } from "./mission.js?v=36";
 
-import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile, sha256Hex, newSenderKey } from "./live.js?v=35";
+import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile, sha256Hex, newSenderKey } from "./live.js?v=36";
 const $ = (id) => document.getElementById(id);
 // escape user text before it goes into innerHTML
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g,
@@ -61,7 +61,8 @@ const STR = {
     statusSeen: "Opened — they are looking at it", streak: (n) => n ? `🔥 ${n} day streak` : "",
     distanceAway: (km) => `📍 ${km} away`, openMap: "Open in Maps",
     winner: (name) => `🏆 ${name} finished first`, joined: (name) => `${name} joined`,
-    statVisited: "visited", profile: "Profile", tabCreate: "Create", tabHof: "Hall of Fame", tabTrack: "Tracking", viewTracking: "View live tracking →", trackEmpty: "No mission yet. Send one, then watch it live here.", customTime: "Custom…", unitMin: "minutes", unitHour: "hours", unitDay: "days", starText: "Liked it? A star helps a lot.", starBtn: "Star on GitHub", proofEither: "Photo or text", proofPhoto: "Photo only", proofTextOpt: "Text answer only", proofNone: "No proof, trust",
+    statVisited: "visited", profile: "Profile", tabCreate: "Create", tabHof: "Hall of Fame", tabTrack: "Tracking", viewTracking: "View live tracking →", trackEmpty: "No mission here yet. Tracking lives on the device/browser you sent from — same phone, same browser. Or paste the mission link below.",
+    trackLinkPh: "Paste mission link to track", trackLinkBtn: "Track", customTime: "Custom…", unitMin: "minutes", unitHour: "hours", unitDay: "days", starText: "Liked it? A star helps a lot.", starBtn: "Star on GitHub", proofEither: "Photo or text", proofPhoto: "Photo only", proofTextOpt: "Text answer only", proofNone: "No proof, trust",
     trophies: "Trophies", sentTab: "Sent", receivedTab: "Received", badges: "Badges",
     proofType: "Proof needed", saveDare: "Save as my dare", approve: "Approve ✓", reject: "Reject ✗",
     cancelMission: "Cancel mission", proofText: "Your answer / proof text",
@@ -134,7 +135,8 @@ const STR = {
     statusSeen: "খুলেছে — দেখছে এখন", streak: (n) => n ? `🔥 ${bnDigits(n)} দিনের স্ট্রিক` : "",
     distanceAway: (km) => `📍 ${km} দূরে`, openMap: "ম্যাপে খোলো",
     winner: (name) => `🏆 ${name} সবার আগে শেষ করছে`, joined: (name) => `${name} ঢুকছে`,
-    statVisited: "দেখেছে", profile: "প্রোফাইল", tabCreate: "মিশন বানা", tabTrack: "ট্র্যাকিং", viewTracking: "লাইভ ট্র্যাকিং দেখ →", trackEmpty: "এখনো কোনো মিশন নাই। একটা পাঠা, তারপর এখানে লাইভ দেখ।", customTime: "নিজের মতো…", unitMin: "মিনিট", unitHour: "ঘণ্টা", unitDay: "দিন", starText: "ভালো লাগছে? একটা স্টার দিলে অনেক উপকার।", starBtn: "GitHub-এ স্টার দে", proofEither: "ছবি বা লেখা", proofPhoto: "শুধু ছবি", proofTextOpt: "শুধু লেখা উত্তর", proofNone: "প্রুফ নাই, বিশ্বাস", tabHof: "হল অব ফেম",
+    statVisited: "দেখেছে", profile: "প্রোফাইল", tabCreate: "মিশন বানা", tabTrack: "ট্র্যাকিং", viewTracking: "লাইভ ট্র্যাকিং দেখ →", trackEmpty: "এখানে এখনো মিশন নাই। ট্র্যাকিং থাকে যে ফোন/ব্রাউজার থেকে পাঠাইছিস সেখানেই — একই ফোন, একই ব্রাউজার। বা নিচে মিশনের লিংক পেস্ট কর।",
+    trackLinkPh: "ট্র্যাক করতে মিশনের লিংক পেস্ট কর", trackLinkBtn: "ট্র্যাক কর", customTime: "নিজের মতো…", unitMin: "মিনিট", unitHour: "ঘণ্টা", unitDay: "দিন", starText: "ভালো লাগছে? একটা স্টার দিলে অনেক উপকার।", starBtn: "GitHub-এ স্টার দে", proofEither: "ছবি বা লেখা", proofPhoto: "শুধু ছবি", proofTextOpt: "শুধু লেখা উত্তর", proofNone: "প্রুফ নাই, বিশ্বাস", tabHof: "হল অব ফেম",
     trophies: "ট্রফি", sentTab: "পাঠাইছি", receivedTab: "পাইছি", badges: "ব্যাজ",
     proofType: "প্রুফ লাগবে", saveDare: "আমার ডেয়ার সেভ কর", approve: "ঠিক আছে ✓", reject: "হয় নাই ✗",
     cancelMission: "মিশন বাতিল", proofText: "তোর উত্তর / প্রুফ",
@@ -1388,6 +1390,11 @@ function initHof() {
   $("tabTrack").onclick = () => switchTab("track");
   $("tabHof").onclick = () => switchTab("hof");
   $("viewTrackBtn").onclick = () => switchTab("track");
+  $("trackLinkBtn").onclick = () => {
+    const v = $("trackLinkInput").value.trim();
+    const id = v.match(/[?&]m=([A-Za-z0-9]+)/)?.[1] || v;
+    if (id) startTracking(id);
+  };
   document.querySelectorAll("#hofFilters button").forEach((b) => {
     b.onclick = () => {
       hofTab = b.dataset.hof;
@@ -1405,6 +1412,15 @@ function switchTab(tab) {
   $("tabTrack").classList.toggle("active", tab === "track");
   $("tabHof").classList.toggle("active", tab === "hof");
   if (tab === "hof") renderHof();
+  if (tab === "track") {
+    renderHistory();
+    if (!currentLive) {
+      try {
+        const hist = JSON.parse(localStorage.getItem("stm-history") || "[]");
+        if (hist[0]) startTracking(hist[0].id);
+      } catch { /* ignore */ }
+    }
+  }
 }
 function renderHof() {
   const p = getProfile();

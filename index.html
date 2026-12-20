@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=35">
+<link rel="stylesheet" href="style.css?v=36">
 </head>
 <body>
 <header class="top">
@@ -125,6 +125,10 @@
     <div class="panel">
       <h2 class="panel-title" data-i18n="tabTrack">Tracking</h2>
       <p class="hint" id="trackEmpty" data-i18n="trackEmpty">No mission yet. Send one, then watch it live here.</p>
+      <div class="row2" style="margin:10px 0">
+        <input id="trackLinkInput" data-i18n-ph="trackLinkPh" placeholder="Paste mission link to track">
+        <button id="trackLinkBtn" class="ghost" data-i18n="trackLinkBtn">Track</button>
+      </div>
         <div id="tracking" class="tracking" hidden>
           <p class="kicker"><span id="liveBadge">Demo live</span> · <span data-i18n="tracking">Live tracking</span></p>
           <h3 id="trackTitle"></h3>
@@ -328,6 +332,6 @@
   </div>
 <div id="toast" role="status"></div>
 <canvas id="confetti" hidden></canvas>
-<script type="module" src="js/app.js?v=35"></script>
+<script type="module" src="js/app.js?v=36"></script>
 </body>
 </html>
