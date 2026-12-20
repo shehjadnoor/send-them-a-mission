@@ -22,42 +22,126 @@ service cloud.firestore {
       allow get: if true;
       allow list, delete: if false;
 
+      function changed() {
+        return request.resource.data.diff(resource.data).affectedKeys();
+      }
+      function only(keys) {
+        return changed().hasOnly(keys);
+      }
+      // sender-only moves must carry the key matching the stored hash;
+      // missions sent before sender keys existed have no hash to check
+      function senderOk() {
+        return !('senderHash' in resource.data)
+          || hashing.sha256(request.resource.data.get('senderKey', '').utf8()).toHexString()
+               == resource.data.senderHash;
+      }
+      // a clock can be set from the mission length, never stretched past it
+      function deadlineOk() {
+        return request.resource.data.deadline is int
+          && request.resource.data.deadline > 0
+          && request.resource.data.deadline
+               <= request.time.toMillis()
+                    + resource.data.mission.minutes * 60000 + 300000;
+      }
+
       // a new mission starts clean: sent, no proof, no reactions yet
       allow create: if request.resource.data.keys().hasOnly(
-                        ['id', 'mission', 'status', 'createdAt', 'deadline', 'proof', 'reactions'])
+                        ['id', 'mission', 'status', 'createdAt', 'deadline', 'proof', 'reactions', 'senderHash'])
                     && request.resource.data.id == id
                     && request.resource.data.status == 'sent'
                     && request.resource.data.deadline == null
                     && request.resource.data.proof == ''
                     && request.resource.data.reactions.size() == 0
+                    && request.resource.data.senderHash is string
+                    && request.resource.data.senderHash.size() == 64
                     && request.resource.data.mission.keys().hasOnly(
                         ['from', 'to', 'title', 'details', 'place', 'reward',
                          'difficulty', 'minutes', 'category', 'lang', 'nonce',
                          'hearts', 'group', 'lat', 'lng', 'daily', 'level',
-                         'proofType', 'avatar', 'avatarColor'])
+                         'proofType', 'avatar', 'avatarColor', 'punish'])
                     && request.resource.data.mission.title is string
                     && request.resource.data.mission.title.size() <= 60
-                    && request.resource.data.mission.details.size() <= 220;
+                    && request.resource.data.mission.details.size() <= 220
+                    && request.resource.data.mission.from.size() <= 24
+                    && request.resource.data.mission.to.size() <= 24
+                    && request.resource.data.mission.place.size() <= 48
+                    && request.resource.data.mission.reward.size() <= 48
+                    && request.resource.data.mission.punish.size() <= 80
+                    && request.resource.data.mission.avatar.size() <= 8
+                    && request.resource.data.mission.minutes >= 5
+                    && request.resource.data.mission.minutes <= 10080
+                    && request.resource.data.mission.difficulty >= 1
+                    && request.resource.data.mission.difficulty <= 5
+                    && request.resource.data.mission.proofType
+                         in ['none', 'photo', 'text', 'either'];
 
-      // updates can only move the game forward: the mission text, id and
-      // created time never change, status follows sent -> accepted ->
-      // complete/failed (or sent -> declined), proof stays small
-      allow update: if request.resource.data.diff(resource.data)
-                          .affectedKeys().hasOnly(['status', 'deadline', 'proof', 'reactions', 'seenAt', 'participants', 'proofText', 'note'])
-                    && request.resource.data.get('proofText', '').size() <= 300
+      // every update is one named move with only its own fields, so a
+      // receiver cannot jump straight to complete, swap the sender hash,
+      // stretch the clock, or rewrite proof outside the pending step
+      allow update: if request.resource.data.get('proofText', '').size() <= 300
                     && request.resource.data.get('note', '').size() <= 120
                     && request.resource.data.get('participants', []).size() <= 50
                     && request.resource.data.reactions.size() <= 30
                     && request.resource.data.proof.size() <= 700000
                     && (
-                      // sender reactions, any time
-                      request.resource.data.status == resource.data.status
-                      || (resource.data.status == 'sent'
-                          && request.resource.data.status in ['accepted', 'declined', 'cancelled'])
-                      || (resource.data.status == 'accepted'
-                          && request.resource.data.status in ['complete', 'failed', 'pending', 'cancelled'])
-                      || (resource.data.status == 'pending'
-                          && request.resource.data.status in ['complete', 'accepted', 'cancelled'])
+                      // one reaction appended, nothing else touched
+                      (only(['reactions'])
+                        && request.resource.data.reactions.size()
+                             <= resource.data.reactions.size() + 1)
+                      // first open stamp
+                      || (only(['seenAt']) && resource.data.status == 'sent'
+                          && !('seenAt' in resource.data))
+                      // group join / finish mark
+                      || (only(['participants'])
+                          && request.resource.data.participants.size()
+                               <= resource.data.get('participants', []).size() + 1)
+                      // punishment accepted note, after a fail or decline
+                      || (only(['note'])
+                          && (resource.data.status in ['failed', 'declined']
+                              || (resource.data.status == 'sent'
+                                  && request.time.toMillis()
+                                       > resource.data.createdAt + 86400000))
+                          && request.resource.data.note == 'punishment accepted')
+                      // resubmit proof while waiting for the sender
+                      || (only(['proof', 'proofText'])
+                          && resource.data.status == 'pending'
+                          && request.resource.data.status == 'pending')
+                      // receiver moves
+                      || (only(['status', 'deadline'])
+                          && resource.data.status == 'sent'
+                          && request.resource.data.status == 'accepted'
+                          && deadlineOk())
+                      || (only(['status', 'proof'])
+                          && resource.data.status == 'sent'
+                          && request.resource.data.status == 'declined'
+                          && request.resource.data.proof == '')
+                      || (only(['status', 'proof', 'proofText'])
+                          && resource.data.status == 'accepted'
+                          && request.resource.data.status == 'pending')
+                      || (only(['status', 'proof'])
+                          && resource.data.status == 'accepted'
+                          && request.resource.data.status == 'failed')
+                      // no-proof missions finish on trust, as designed
+                      || (only(['status', 'proof'])
+                          && resource.data.status == 'accepted'
+                          && request.resource.data.status == 'complete'
+                          && resource.data.mission.get('proofType', 'either') == 'none'
+                          && request.resource.data.proof == '')
+                      // sender moves: key checked, hash rotates with it
+                      || (only(['status', 'proof', 'senderKey', 'senderHash'])
+                          && resource.data.status == 'pending'
+                          && request.resource.data.status == 'complete'
+                          && request.resource.data.proof == ''
+                          && senderOk())
+                      || (only(['status', 'note', 'deadline', 'senderKey', 'senderHash'])
+                          && resource.data.status == 'pending'
+                          && request.resource.data.status == 'accepted'
+                          && deadlineOk()
+                          && senderOk())
+                      || (only(['status', 'senderKey', 'senderHash'])
+                          && resource.data.status in ['sent', 'accepted', 'pending']
+                          && request.resource.data.status == 'cancelled'
+                          && senderOk())
                     );
     }
 
@@ -65,7 +149,8 @@ service cloud.firestore {
       // recovery-code profile snapshot, code is the key
       allow get: if true;
       allow list, delete: if false;
-      allow create, update: if request.resource.data.keys().hasOnly(['data', 'updatedAt'])
+      allow create, update: if code.size() >= 8 && code.size() <= 12
+                    && request.resource.data.keys().hasOnly(['data', 'updatedAt'])
                     && request.resource.data.data is string
                     && request.resource.data.data.size() <= 400000;
     }

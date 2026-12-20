@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="style.css?v=28">
 </head>
 <body>
 <header class="top">
@@ -72,9 +72,11 @@
         <p class="timer" id="timerText">00:00</p>
         <div class="bar"><i id="timerBar"></i></div>
         <label class="proof-label"><span data-i18n="proof">Proof photo (optional)</span>
-          <input id="proofInput" type="file" accept="image/*">
+          <input id="proofInput" type="file" accept="image/*,video/*" multiple>
+          <span class="hint" data-i18n="proofHint">Up to 4 photos, or one short video</span>
         </label>
         <img id="proofPreview" class="proof" alt="" hidden>
+        <video id="proofPreviewVideo" class="proof" controls playsinline hidden></video>
         <label id="proofTextLabel"><span data-i18n="proofText">Your answer / proof text</span>
           <textarea id="proofTextInput" rows="2" maxlength="300"></textarea>
         </label>
@@ -85,6 +87,14 @@
       <div id="recvDone" hidden>
         <p class="stamp" id="doneStamp">MISSION COMPLETE</p>
         <p class="details" id="doneText"></p>
+        <div id="punishBox" hidden>
+          <p class="proof-text" id="punishText"></p>
+          <div class="row2">
+            <button id="punishAccept" class="primary" data-i18n="punishAccept">Accept punishment</button>
+            <button id="punishSkip" class="ghost" data-i18n="punishSkip">Skip</button>
+          </div>
+        </div>
+        <button id="resubmitBtn" class="primary big" data-i18n="resubmit" hidden>Resubmit proof</button>
         <button id="counterBtn" class="primary big" data-i18n="sendBack">Send one back</button>
         <button id="shareResultBtn" class="ghost big" data-i18n="shareResult">Share result</button>
         <button id="resultCardBtn" class="ghost big" data-i18n="resultCard">Download result card</button>
@@ -93,6 +103,12 @@
     </div>
   </section>
 
+  <section id="linkBox" hidden>
+    <div class="panel" style="text-align:center">
+      <p class="track-status" id="linkMsg">Loading mission…</p>
+      <button id="linkRetry" class="primary big" data-i18n="retry" hidden>Retry</button>
+    </div>
+  </section>
   <nav class="tabs" id="mainTabs">
     <button id="tabCreate" class="active" data-i18n="tabCreate">Create</button>
     <button id="tabTrack" data-i18n="tabTrack">Tracking</button>
@@ -108,6 +124,7 @@
           <p class="track-clock" id="trackClock"></p>
           <div id="trackParticipants"></div>
           <img id="trackProof" class="proof" alt="" hidden>
+          <video id="trackProofVideo" class="proof" controls playsinline hidden></video>
           <p class="reactions-line" id="sentReactions"></p>
           <div class="reactions" id="senderReactions">
             <button data-react="🔥">🔥</button><button data-react="👏">👏</button>
@@ -123,6 +140,7 @@
           </div>
           <div class="row2">
             <button id="trackCardBtn" class="ghost" data-i18n="resultCard">Download result card</button>
+            <button id="revengeBtn" class="ghost" data-i18n="revengeSend" hidden>Send revenge mission</button>
             <button id="cancelBtn" class="ghost" data-i18n="cancelMission">Cancel mission</button>
           </div>
           <p class="hint" id="trackHint"></p>
@@ -134,7 +152,13 @@
     <div class="panel">
       <div class="hof-head">
         <div class="avatar-big" id="hofAvatar">👤</div>
-        <div><h2 id="hofName">—</h2><p class="hint" id="hofStats"></p></div>
+        <div style="flex:1"><h2 id="hofName">—</h2><p class="hint" id="hofStats"></p>
+        <div class="level-bar"><i id="levelFill"></i></div>
+        <p class="hint" id="levelText"></p>
+        <div class="form-dots" id="formDots"></div>
+        <div class="level-bar win-bar"><i id="winFill"></i></div>
+        <p class="hint" id="winText"></p>
+      </div>
       </div>
       <div class="filters" id="hofFilters">
         <button data-hof="trophies" class="active" data-i18n="trophies">Trophies</button>
@@ -213,6 +237,9 @@
         </div>
         <button id="mapToggle" class="ghost" data-i18n="addPin">Add map pin</button>
         <div id="mapBox" hidden><div id="map"></div><p class="hint" data-i18n="pinHint">Tap the map to drop the pin. Pin the shop, not your home.</p></div>
+        <label><span data-i18n="punishLabel">Punishment dare if they give up (optional)</span>
+          <input id="punishInput" maxlength="80" placeholder="e.g. 20 pushups, photo proof">
+        </label>
         <label><span data-i18n="proofType">Proof needed</span>
           <select id="proofTypeInput">
             <option value="either">Photo or text</option>
@@ -282,13 +309,13 @@
       <button id="cloudSave" class="ghost big" data-i18n="cloudSave">Save to cloud</button>
       <p class="proof-text" id="cloudCode" hidden></p>
       <label><span data-i18n="restoreCode">Restore with code</span>
-        <input id="restoreInput" maxlength="12" placeholder="XXXX-XXXX" style="text-transform:uppercase">
+        <input id="restoreInput" maxlength="14" placeholder="XXXX-XXXX-XXXX" style="text-transform:uppercase">
       </label>
       <button id="cloudRestore" class="ghost big" data-i18n="cloudRestore">Restore</button>
     </div>
   </div>
 <div id="toast" role="status"></div>
 <canvas id="confetti" hidden></canvas>
-<script type="module" src="js/app.js?v=19"></script>
+<script type="module" src="js/app.js?v=28"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 // live sync over firestore REST, demo mode without config
-import { FIREBASE_CONFIG } from "./firebase-config.js?v=19";
+import { FIREBASE_CONFIG } from "./firebase-config.js?v=28";
 
 export const liveMode = FIREBASE_CONFIG?.apiKey ? "firebase" : "demo";
 
@@ -48,9 +48,22 @@ export function newLiveId() {
   return [...bytes].map((b) => b.toString(36).padStart(2, "0")).join("").slice(0, 20);
 }
 
+export async function sha256Hex(text) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+export function newSenderKey() {
+  return [...crypto.getRandomValues(new Uint8Array(16))]
+    .map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 export async function createLiveMission(mission) {
   const id = newLiveId();
-  const record = { id, mission, status: "sent", createdAt: Date.now(), deadline: null, proof: "", reactions: [] };
+  // sender key stays on the sender device, only its hash goes to the cloud,
+  // so the receiver cannot approve their own proof through the API
+  const senderKey = newSenderKey();
+  const record = { id, mission, status: "sent", createdAt: Date.now(), deadline: null,
+    proof: "", reactions: [], senderHash: await sha256Hex(senderKey) };
   if (liveMode === "firebase") {
     await fsFetch(`/missions?documentId=${id}`, {
       method: "POST",
@@ -61,7 +74,7 @@ export async function createLiveMission(mission) {
     channel?.postMessage({ id });
   }
   bumpCounter("sent");
-  return record;
+  return { ...record, senderKey };
 }
 
 export async function updateLive(id, patch) {

@@ -1,7 +1,10 @@
-import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm } from "./mission.js?v=19";
+import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm } from "./mission.js?v=28";
 
-import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile } from "./live.js?v=19";
+import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile, sha256Hex, newSenderKey } from "./live.js?v=28";
 const $ = (id) => document.getElementById(id);
+// escape user text before it goes into innerHTML
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g,
+  (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const stars = (n) => "★".repeat(n) + "☆".repeat(5 - n);
 const starsHtml = (n) => `<span class="on">${"★".repeat(n)}</span><span class="off">${"☆".repeat(5 - n)}</span>`;
 
@@ -65,7 +68,10 @@ const STR = {
     yourName: "Your name", pickAvatar: "Pick an avatar", avatarPhoto: "Or upload a photo",
     save: "Save", close: "Close", statusPending: "Proof submitted — your call",
     statusWaiting: "Waiting for approval…", statusCancelled: "Mission cancelled",
-    statusExpired: "Mission expired", needProof: "Add the proof first",
+    statusExpired: "Mission expired", needProof: "Add the proof first", resubmit: "Resubmit proof", retry: "Retry", punishLabel: "Punishment dare if they give up (optional)",
+    punishAccept: "Accept punishment", punishSkip: "Skip",
+    punishOffer: (p) => `Punishment dare: ${p}`, punishDone: "Punishment accepted. Respect.",
+    revengeSend: "Send revenge mission", gaveUpCard: "GAVE UP", linkLoading: "Loading mission…", linkFailed: "Could not load this mission. Check your internet and retry — the link is fine.", levelNext: (xp) => `${xp} XP to next level`, winRate: (p,w,l) => `${p}% completed · ${w} done · ${l} gave up/failed`, videoTooBig: "Video too big (max ~450KB). Send a short clip or paste a video link as text proof.", proofHint: "Up to 4 photos, or one short video",
     approvedText: (m) => `Approved! ${m.from} accepted your proof. Reward: ${m.reward}`,
     rejectedText: (note) => `Rejected: ${note || "not good enough, try again"}`,
     hofEmpty: "Nothing here yet. Send or accept a mission first.",
@@ -74,7 +80,7 @@ const STR = {
     cloudSave: "Save to cloud", restoreCode: "Restore with code", cloudRestore: "Restore",
     cloudSaved: (code) => `Your recovery code: ${code} — screenshot it, it restores everything on a new phone.`,
     cloudRestored: "Profile restored!", cloudNotFound: "Code not found",
-    cloudSaveFailed: "Cloud save failed — check connection / rules",
+    cloudSaveFailed: "Cloud save failed — check connection / rules", actionFailed: "That did not go through — check connection and try again",
   },
   bn: {
     appTitle: "মিশন পাঠাও", tagline: "যেকোনো কাজকে গেমের মিশন বানিয়ে ফেল।",
@@ -133,7 +139,10 @@ const STR = {
     yourName: "তোর নাম", pickAvatar: "অ্যাভাটার বাছ", avatarPhoto: "বা ছবি দে",
     save: "সেভ", close: "বন্ধ কর", statusPending: "প্রুফ আসছে — তোর সিদ্ধান্ত",
     statusWaiting: "অ্যাপ্রুভের অপেক্ষায়…", statusCancelled: "মিশন বাতিল",
-    statusExpired: "মিশনের সময় শেষ", needProof: "আগে প্রুফ দে",
+    statusExpired: "মিশনের সময় শেষ", needProof: "আগে প্রুফ দে", resubmit: "আবার প্রুফ পাঠা", retry: "আবার চেষ্টা কর", punishLabel: "হাল ছাড়লে শাস্তির ডেয়ার (ঐচ্ছিক)",
+    punishAccept: "শাস্তি মেনে নিলাম", punishSkip: "বাদ দে",
+    punishOffer: (p) => `শাস্তির ডেয়ার: ${p}`, punishDone: "শাস্তি মেনে নিছে। রেসপেক্ট।",
+    revengeSend: "শোধের মিশন পাঠা", gaveUpCard: "হাল ছাড়ছে", linkLoading: "মিশন লোড হচ্ছে…", linkFailed: "মিশনটা লোড হয় নাই। নেট চেক করে আবার চেষ্টা কর — লিংক ঠিক আছে।", levelNext: (xp) => `পরের লেভেলে ${bnDigits(xp)} XP বাকি`, winRate: (p,w,l) => `${bnDigits(p)}% শেষ · ${bnDigits(w)} ডান · ${bnDigits(l)} হাল ছাড়া/ফেইল`, videoTooBig: "ভিডিও বড় বেশি (সর্বোচ্চ ~৪৫০KB)। ছোট ক্লিপ দে, না হলে লেখা প্রুফে ভিডিও লিংক দে।", proofHint: "সর্বোচ্চ ৪টা ছবি, বা একটা ছোট ভিডিও",
     approvedText: (m) => `অ্যাপ্রুভ হইছে! ${m.from} প্রুফ মেনে নিছে। রিওয়ার্ড: ${m.reward}`,
     rejectedText: (note) => `হয় নাই: ${note || "আরেকবার চেষ্টা কর"}`,
     hofEmpty: "এখানে এখনো কিছু নাই। আগে একটা মিশন পাঠা বা অ্যাকসেপ্ট কর।",
@@ -142,13 +151,13 @@ const STR = {
     cloudSave: "ক্লাউডে সেভ কর", restoreCode: "কোড দিয়ে ফিরিয়ে আন", cloudRestore: "ফিরিয়ে আন",
     cloudSaved: (code) => `তোর রিকভারি কোড: ${code} — স্ক্রিনশট নিয়ে রাখ, নতুন ফোনে সব ফিরে আসবে।`,
     cloudRestored: "প্রোফাইল ফিরে আসছে!", cloudNotFound: "কোডটা পাওয়া যায় নাই",
-    cloudSaveFailed: "ক্লাউডে সেভ হয় নাই — নেট / রুলস চেক কর",
+    cloudSaveFailed: "ক্লাউডে সেভ হয় নাই — নেট / রুলস চেক কর", actionFailed: "হয় নাই — নেট চেক করে আবার চেষ্টা কর",
   },
 };
 let lang = "en";
-const t = (key, arg) => {
+const t = (key, ...args) => {
   const v = STR[lang][key] ?? STR.en[key];
-  return typeof v === "function" ? v(arg) : v;
+  return typeof v === "function" ? v(...args) : v;
 };
 function setLang(next, rerender = true) {
   lang = next === "bn" ? "bn" : "en";
@@ -195,7 +204,8 @@ function fillCard(prefix, m) {
   const cat = CATEGORIES[m.category];
   $(prefix + "Kicker").textContent = `${cat.icon} ${t("incoming")} · ${lang === "bn" ? cat.labelBn : cat.label}`;
   $(prefix + "Title").textContent = m.title;
-  $(prefix + "FromTo").textContent = STR[lang].forFrom(m.to, m.from);
+  $(prefix + "FromTo").textContent =
+    `${m.avatar ? m.avatar + " " : ""}${STR[lang].forFrom(m.to, m.from)}`;
   $(prefix + "Details").textContent = m.details || t("noBriefing");
   $(prefix + "Place").textContent = m.place || t("anywhere");
   $(prefix + "Time").textContent = formatMinutes(m.minutes, lang);
@@ -227,6 +237,7 @@ function readForm() {
     lat: pinCoords?.lat ?? null, lng: pinCoords?.lng ?? null,
     daily: dailyKey, level: missionLevel,
     proofType: $("proofTypeInput").value,
+    punish: $("punishInput").value,
     avatar: getProfile()?.avatar || "",
     lang,
   });
@@ -255,6 +266,7 @@ function writeForm(m) {
   dailyKey = m.daily || "";
   missionLevel = m.level || 1;
   if (m.proofType) $("proofTypeInput").value = m.proofType;
+  $("punishInput").value = m.punish || "";
   refresh();
 }
 
@@ -302,7 +314,7 @@ function saveHistory(record) {
   try {
     const list = JSON.parse(localStorage.getItem("stm-history") || "[]")
       .filter((h) => h.id !== record.id);
-    list.unshift({ id: record.id, title: record.mission.title, to: record.mission.to, at: Date.now() });
+    list.unshift({ id: record.id, title: record.mission.title, to: record.mission.to, at: Date.now(), senderKey: record.senderKey || "" });
     localStorage.setItem("stm-history", JSON.stringify(list.slice(0, 10)));
   } catch { /* private mode */ }
   renderHistory();
@@ -342,12 +354,17 @@ function startTracking(id) {
     $("sentReactions").textContent = (record.reactions || []).join(" ");
     $("trackProofText").hidden = !record.proofText;
     $("cancelBtn").hidden = ["complete", "failed", "cancelled", "expired"].includes(record.status);
+    $("revengeBtn").hidden = !["failed", "declined"].includes(record.status);
     $("trackStatus").textContent =
       record.status === "sent" && record.seenAt ? t("statusSeen") : statusText(record.status);
-    if (record.proof) { $("trackProof").src = record.proof; $("trackProof").hidden = false; }
+    if (record.proof && record.proof.startsWith("data:video")) {
+      $("trackProofVideo").src = record.proof; $("trackProofVideo").hidden = false; $("trackProof").hidden = true;
+    } else if (record.proof) {
+      $("trackProof").src = record.proof; $("trackProof").hidden = false; $("trackProofVideo").hidden = true;
+    }
     const parts = record.participants || [];
     $("trackParticipants").innerHTML = parts.map((p) =>
-      `<p class="participant">${p.doneAt ? t("winner", p.name) : t("joined", p.name)}</p>`).join("");
+      `<p class="participant">${esc(p.doneAt ? t("winner", p.name) : t("joined", p.name))}</p>`).join("");
     clearInterval(trackTick);
     const clock = () => {
       if (record.status === "accepted" && record.deadline) {
@@ -367,7 +384,16 @@ async function copyText(text, okText) {
     await navigator.clipboard.writeText(text);
     toast(okText);
   } catch {
-    prompt(t("copyPrompt"), text);
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch { /* ignore */ }
+    ta.remove();
+    if (ok) toast(okText);
+    else prompt(t("copyPrompt"), text);
   }
 }
 
@@ -494,22 +520,66 @@ function initCreator() {
       currentLive.status === "complete", currentLive.proof || "");
   };
   // approve / reject / cancel
-  $("approveBtn").onclick = async () => {
-    if (!currentLive) return;
-    await updateLive(currentLive.id, { status: "complete" });
+  // sender-only actions prove the key and rotate it, so a key seen in
+  // the doc after one action is already useless
+  const senderPatch = async () => {
+    let key = "";
+    try {
+      const hist = JSON.parse(localStorage.getItem("stm-history") || "[]");
+      key = hist.find((x) => x.id === currentLive.id)?.senderKey || "";
+    } catch { /* ignore */ }
+    if (!key) return {};
+    const nextKey = newSenderKey();
+    try {
+      const hist = JSON.parse(localStorage.getItem("stm-history") || "[]");
+      const item = hist.find((x) => x.id === currentLive.id);
+      if (item) { item.senderKey = nextKey; localStorage.setItem("stm-history", JSON.stringify(hist)); }
+    } catch { /* ignore */ }
+    return { senderKey: key, senderHash: await sha256Hex(nextKey) };
+  };
+  $("approveBtn").onclick = async (e) => {
+    if (!currentLive || e.currentTarget.disabled) return;
+    e.currentTarget.disabled = true;
+    try {
+      const hist = JSON.parse(localStorage.getItem("stm-history") || "[]");
+      const item = hist.find((x) => x.id === currentLive.id);
+      if (item) { item.proof = currentLive.proof || ""; localStorage.setItem("stm-history", JSON.stringify(hist)); }
+    } catch { /* ignore */ }
+    // proof leaves the cloud once approved, so the link stops showing it
+    try {
+      await updateLive(currentLive.id, { status: "complete", proof: "", ...(await senderPatch()) });
+    } catch { e.currentTarget.disabled = false; toast(t("actionFailed")); return; }
     bumpCounter("completed");
     ping();
   };
   $("rejectBtn").onclick = async () => {
     if (!currentLive) return;
-    await updateLive(currentLive.id, {
-      status: "accepted", note: $("rejectNote").value.trim(),
-      deadline: Date.now() + currentLive.mission.minutes * 60 * 1000,
-    });
+    try {
+      await updateLive(currentLive.id, {
+        status: "accepted", note: $("rejectNote").value.trim(),
+        deadline: Date.now() + currentLive.mission.minutes * 60 * 1000,
+        ...(await senderPatch()),
+      });
+    } catch { toast(t("actionFailed")); return; }
     $("rejectNote").value = "";
   };
+  $("trackProof").onclick = () => {
+    if (!$("trackProof").src) return;
+    const w = window.open("");
+    if (w) w.document.write(`<title>Proof</title><body style="margin:0;background:#070b14;display:grid;place-items:center;min-height:100vh"><img src="${$("trackProof").src}" style="max-width:100%;max-height:100vh"></body>`);
+  };
+  $("revengeBtn").onclick = () => {
+    if (!currentLive) return;
+    const mm = currentLive.mission;
+    switchTab("create");
+    writeForm({ ...mm, title: "", details: "", reward: "" });
+    toast(t("yourTurn", { from: mm.from, to: mm.to }));
+  };
   $("cancelBtn").onclick = async () => {
-    if (currentLive) await updateLive(currentLive.id, { status: "cancelled" });
+    if (!currentLive) return;
+    try {
+      await updateLive(currentLive.id, { status: "cancelled", ...(await senderPatch()) });
+    } catch { toast(t("actionFailed")); }
   };
   // recent opponents
   const renderRecent = () => {
@@ -678,6 +748,7 @@ function initReceiver(m, liveId = null, liveRecord = null) {
       }
       lastReactions = count;
       if (record.proof && !proofData) { proofData = record.proof; }
+      if (!proofData && state?.proof) proofData = state.proof;
       if (record.status === lastStatus) return;
       const prev = lastStatus;
       lastStatus = record.status;
@@ -723,11 +794,25 @@ function initReceiver(m, liveId = null, liveRecord = null) {
   document.querySelector(".proof-label").hidden = pt === "none" || pt === "text";
   $("proofTextLabel").hidden = pt === "none" || pt === "photo";
   $("proofInput").addEventListener("change", async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    proofData = await compressPhoto(file);
+    const files = [...(e.target.files || [])];
+    if (!files.length) return;
+    const video = files.find((f) => f.type.startsWith("video/"));
+    if (video) {
+      if (video.size > 450 * 1024) { toast(t("videoTooBig")); return; }
+      proofData = await new Promise((res) => {
+        const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => res("");
+        r.readAsDataURL(video);
+      });
+      $("proofPreviewVideo").src = proofData;
+      $("proofPreviewVideo").hidden = false;
+      $("proofPreview").hidden = true;
+      return;
+    }
+    const photos = files.filter((f) => f.type.startsWith("image/")).slice(0, 4);
+    proofData = photos.length > 1 ? await collagePhotos(photos) : await compressPhoto(photos[0]);
     $("proofPreview").src = proofData;
     $("proofPreview").hidden = false;
+    $("proofPreviewVideo").hidden = true;
   });
   let state = null;
   try { state = JSON.parse(localStorage.getItem(key) || "null"); } catch { state = null; }
@@ -771,6 +856,9 @@ function initReceiver(m, liveId = null, liveRecord = null) {
       }).catch(() => {});
     }
     show("recvDone");
+    $("resubmitBtn").hidden = true;
+    $("punishBox").hidden = done || !m.punish;
+    if (!done && m.punish) $("punishText").textContent = t("punishOffer", m.punish);
     const stamp = $("doneStamp");
     stamp.textContent = done ? t("stampDone") : t("stampFail");
     stamp.classList.toggle("failed", !done);
@@ -780,6 +868,7 @@ function initReceiver(m, liveId = null, liveRecord = null) {
   function showWaiting() {
     clearInterval(tick);
     show("recvDone");
+    $("resubmitBtn").hidden = false;
     $("doneStamp").textContent = "⏳";
     $("doneStamp").classList.remove("failed");
     $("doneText").textContent = t("statusWaiting");
@@ -788,6 +877,9 @@ function initReceiver(m, liveId = null, liveRecord = null) {
     clearInterval(tick);
     save({ status: "failed", at: Date.now(), startedAt: state?.startedAt });
     show("recvDone");
+    $("resubmitBtn").hidden = true;
+    $("punishBox").hidden = done || !m.punish;
+    if (!done && m.punish) $("punishText").textContent = t("punishOffer", m.punish);
     const stamp = $("doneStamp");
     stamp.textContent = t("stampFail");
     stamp.classList.add("failed");
@@ -852,7 +944,7 @@ function initReceiver(m, liveId = null, liveRecord = null) {
     }
     if (liveId && pt !== "none") {
       clearInterval(tick);
-      save({ status: "pending", startedAt: state?.startedAt });
+      save({ status: "pending", startedAt: state?.startedAt, proof: proofData });
       syncLive({ status: "pending", proof: proofData, proofText });
       showWaiting();
       ping();
@@ -860,7 +952,21 @@ function initReceiver(m, liveId = null, liveRecord = null) {
       finish(true, t("doneText", m));
     }
   };
-  $("giveUpBtn").onclick = () => finish(false, t("giveUpText", m));
+  $("giveUpBtn").onclick = () => {
+    try { localStorage.setItem("stm-streak", "0"); } catch { /* ignore */ }
+    finish(false, t("giveUpText", m));
+  };
+  $("punishAccept").onclick = () => {
+    $("punishBox").hidden = true;
+    toast(t("punishDone"));
+    syncLive({ note: "punishment accepted" });
+  };
+  $("punishSkip").onclick = () => { $("punishBox").hidden = true; };
+  $("resubmitBtn").onclick = () => {
+    // back to the proof form, new submit overwrites the pending proof
+    save({ status: "running", deadline: Date.now() + m.minutes * 60 * 1000, startedAt: state?.startedAt, proof: proofData });
+    runTimer();
+  };
   $("counterBtn").onclick = () => {
     const back = { ...m, from: m.to, to: m.from, title: "", details: "", reward: "" };
     location.href = `${location.pathname}?back=${encodeMission(back)}`;
@@ -927,10 +1033,12 @@ function downloadResultCard(m, done, proof, elapsedText = "") {
     a.href = cv.toDataURL("image/png");
     a.click();
   };
-  if (proof) {
+  if (proof && proof.startsWith("data:image")) {
     const img = new Image();
     img.onload = () => {
-      const scale = Math.max(920 / img.width, 420 / img.height);
+      ctx.fillStyle = "#0a1220";
+      ctx.beginPath(); ctx.roundRect(80, 480, 920, 420, 24); ctx.fill();
+      const scale = Math.min(920 / img.width, 420 / img.height);
       const w = img.width * scale, h = img.height * scale;
       ctx.save();
       ctx.beginPath(); ctx.roundRect(80, 480, 920, 420, 24); ctx.clip();
@@ -941,6 +1049,32 @@ function downloadResultCard(m, done, proof, elapsedText = "") {
     img.onerror = finish;
     img.src = proof;
   } else finish();
+}
+
+/* up to 4 photos into one proof image, nothing cropped */
+async function collagePhotos(files) {
+  const imgs = await Promise.all(files.map((f) => new Promise((res) => {
+    const img = new Image();
+    img.onload = () => res(img);
+    img.onerror = () => res(null);
+    img.src = URL.createObjectURL(f);
+  })));
+  const list = imgs.filter(Boolean);
+  if (!list.length) return "";
+  const cols = list.length === 1 ? 1 : 2;
+  const rows = Math.ceil(list.length / cols);
+  const cell = 540;
+  const cv = document.createElement("canvas");
+  cv.width = cols * cell; cv.height = rows * cell;
+  const ctx = cv.getContext("2d");
+  ctx.fillStyle = "#0a1220"; ctx.fillRect(0, 0, cv.width, cv.height);
+  list.forEach((img, i) => {
+    const x = (i % cols) * cell, y = Math.floor(i / cols) * cell;
+    const scale = Math.min(cell / img.width, cell / img.height);
+    const w = img.width * scale, h = img.height * scale;
+    ctx.drawImage(img, x + (cell - w) / 2, y + (cell - h) / 2, w, h);
+  });
+  return cv.toDataURL("image/jpeg", 0.72);
 }
 
 /* shrink proof photo */
@@ -1002,7 +1136,7 @@ function saveProfile(p) {
 function renderProfileBtn() {
   const p = getProfile();
   $("profileBtn").innerHTML = p
-    ? `${p.photo ? `<img src="${p.photo}" style="width:22px;height:22px;border-radius:50%;vertical-align:-6px">` : (p.avatar || "👤")} ${p.name}`
+    ? `${p.photo ? `<img src="${esc(p.photo)}" style="width:22px;height:22px;border-radius:50%;vertical-align:-6px">` : esc(p.avatar || "👤")} ${esc(p.name)}`
     : `👤 ${t("profile")}`;
 }
 let pickedAvatar = "🦊";
@@ -1048,11 +1182,11 @@ function initProfile() {
       const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
       const part = () => [...crypto.getRandomValues(new Uint8Array(4))]
         .map((b) => chars[b % chars.length]).join("");
-      code = `${part()}-${part()}`;
+      code = `${part()}-${part()}-${part()}`;
       localStorage.setItem("stm-cloud-code", code);
     }
     try {
-      await saveCloudProfile(code.replace("-", ""), snapshot());
+      await saveCloudProfile(code.replaceAll("-", ""), snapshot());
       $("cloudCode").hidden = false;
       $("cloudCode").textContent = t("cloudSaved", code);
     } catch { toast(t("cloudSaveFailed")); }
@@ -1071,7 +1205,7 @@ function initProfile() {
     put("stm-streak", data.streak);
     if (data.streakDay) localStorage.setItem("stm-streak-day", data.streakDay);
     localStorage.setItem("stm-cloud-code",
-      `${code.slice(0, 4)}-${code.slice(4)}`);
+      code.replace(/(.{4})(?=.)/g, "$1-"));
     renderProfileBtn();
     toast(t("cloudRestored"));
     setTimeout(() => location.reload(), 700);
@@ -1137,32 +1271,47 @@ function renderHof() {
   const sent = (() => { try { return JSON.parse(localStorage.getItem("stm-history") || "[]"); } catch { return []; } })();
   const received = receivedLog();
   const wins = received.filter((x) => x.status === "complete");
-  const xp = wins.reduce((sum, x) => sum + (x.difficulty || 2) * 10 + (x.hearts || 2) * 5, 0);
+  const losses = received.filter((x) => x.status === "failed");
+  const xp = Math.max(0,
+    wins.reduce((sum, x) => sum + (x.difficulty || 2) * 10 + (x.hearts || 2) * 5, 0)
+    - losses.reduce((sum, x) => sum + (x.difficulty || 2) * 5, 0));
   const level = Math.floor(xp / 100) + 1;
   let streak = 0;
   try { streak = Number(localStorage.getItem("stm-streak") || 0); } catch { /* ignore */ }
   $("hofName").textContent = p?.name || "—";
-  $("hofAvatar").innerHTML = p?.photo ? `<img src="${p.photo}">` : (p?.avatar || "👤");
+  $("hofAvatar").innerHTML = p?.photo ? `<img src="${esc(p.photo)}">` : esc(p?.avatar || "👤");
   $("hofStats").textContent =
     `Lv.${level} · ${xp} XP · 🔥 ${streak} · ${t("sentTab")} ${sent.length} · ${t("receivedTab")} ${received.length} · ✓ ${wins.length}`;
+  $("levelFill").style.width = `${xp % 100}%`;
+  $("levelText").textContent = t("levelNext", 100 - (xp % 100));
+  const finished = received.filter((x) => ["complete", "failed"].includes(x.status));
+  const rate = finished.length ? Math.round(wins.length / finished.length * 100) : 0;
+  $("winFill").style.width = `${rate}%`;
+  $("winText").textContent = t("winRate", rate, wins.length, losses.length);
+  $("formDots").innerHTML = received.slice(0, 10).map((x) =>
+    `<span class="dot ${x.status === "complete" ? "win" : x.status === "failed" ? "lose" : ""}" title="${esc(x.title)}"></span>`).join("");
   const list = $("hofList");
   if (hofTab === "trophies") {
-    list.innerHTML = wins.length
-      ? `<div class="trophy-grid">${wins.map((x) => `
-        <div class="trophy">${x.proof ? `<img src="${x.proof}">` : `<div style="font-size:44px">🏆</div>`}
-        <strong>${x.title}</strong><br><span>${"♥".repeat(x.hearts || 2)}</span>
-        <p class="stamp-mini">${t("stampDone")}</p><span>${x.from || ""}</span></div>`).join("")}</div>`
+    const cards = received.filter((x) => ["complete", "failed"].includes(x.status));
+    list.innerHTML = cards.length
+      ? `<div class="trophy-grid">${cards.map((x) => x.status === "complete" ? `
+        <div class="trophy">${x.proof && x.proof.startsWith("data:image") ? `<img src="${esc(x.proof)}">` : `<div style="font-size:44px">🏆</div>`}
+        <strong>${esc(x.title)}</strong><br><span>${"♥".repeat(x.hearts || 2)}</span>
+        <p class="stamp-mini">${t("stampDone")}</p><span>${esc(x.from || "")}</span></div>` : `
+        <div class="trophy gave-up"><div style="font-size:44px">🏳️</div>
+        <strong>${esc(x.title)}</strong><br><span>-${(x.difficulty || 2) * 5} XP</span>
+        <p class="stamp-mini failed">${t("gaveUpCard")}</p><span>${esc(x.from || "")}</span></div>`).join("")}</div>`
       : `<p class="hint">${t("hofEmpty")}</p>`;
   } else if (hofTab === "sent") {
     list.innerHTML = sent.length
-      ? sent.map((x) => `<div class="hof-item" data-track="${x.id}"><strong>${x.title}</strong><span>→ ${x.to}</span></div>`).join("")
+      ? sent.map((x) => `<div class="hof-item" data-track="${esc(x.id)}"><strong>${esc(x.title)}</strong><span>→ ${esc(x.to)}</span></div>`).join("")
       : `<p class="hint">${t("hofEmpty")}</p>`;
     list.querySelectorAll("[data-track]").forEach((el) => {
       el.onclick = () => { switchTab("track"); startTracking(el.dataset.track); };
     });
   } else if (hofTab === "received") {
     list.innerHTML = received.length
-      ? received.map((x) => `<div class="hof-item"><strong>${x.title}</strong><span>${x.from} · ${x.status}</span></div>`).join("")
+      ? received.map((x) => `<div class="hof-item"><strong>${esc(x.title)}</strong><span>${esc(x.from)} · ${esc(x.status)}</span></div>`).join("")
       : `<p class="hint">${t("hofEmpty")}</p>`;
   } else {
     const badges = [
@@ -1187,7 +1336,7 @@ function renderHof() {
   }
   const rivals = Object.entries(byPerson).filter(([, v]) => v.w + v.l >= 2);
   $("rivalBox").innerHTML = rivals.length
-    ? rivals.map(([name, v]) => `<p class="participant">⚔️ ${t("rival", name, v.w, v.l)}</p>`).join("")
+    ? rivals.map(([name, v]) => `<p class="participant">⚔️ ${esc(t("rival", name, v.w, v.l))}</p>`).join("")
     : "";
 }
 
@@ -1206,6 +1355,8 @@ const startLang = incoming?.lang || back?.lang || savedLang || (navigator.langua
 $("langEn").onclick = () => { setLang("en"); if (incoming) fillCard("recv", incoming); };
 $("langBn").onclick = () => { setLang("bn"); if (incoming) fillCard("recv", incoming); };
 subscribeCounters((c) => {
+  // keep the bar hidden until the numbers are worth showing
+  $("statsBar").style.display = c.sent >= 25 ? "" : "none";
   const fmt = (n) => lang === "bn" ? bnDigits(n) : String(n);
   $("statVisited").textContent = fmt(c.opened || 0);
   $("statSent").textContent = fmt(c.sent);
@@ -1217,12 +1368,26 @@ initProfile();
 initHof();
 if (shortId || params.get("live")) {
   const liveId = shortId || params.get("live");
-  getLive(liveId).then((record) => {
+  const loadMission = async (attempt = 0) => {
+    $("linkBox").hidden = false;
+    $("creator").hidden = true;
+    $("mainTabs").hidden = true;
+    $("linkMsg").textContent = t("linkLoading");
+    $("linkRetry").hidden = true;
+    const record = await getLive(liveId).catch(() => null);
     if (record?.mission) {
+      $("linkBox").hidden = true;
       if (record.mission.lang) setLang(record.mission.lang, false);
       initReceiver(cleanMission(record.mission), liveId, record);
-    } else initCreator();
-  }).catch(() => initCreator());
+    } else if (attempt < 2) {
+      setTimeout(() => loadMission(attempt + 1), 1200);
+    } else {
+      $("linkMsg").textContent = t("linkFailed");
+      $("linkRetry").hidden = false;
+    }
+  };
+  $("linkRetry").onclick = () => loadMission();
+  loadMission();
 } else if (incoming) {
   initReceiver(incoming, null);
 } else {

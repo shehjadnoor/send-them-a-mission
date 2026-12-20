@@ -85,6 +85,7 @@ export function cleanMission(raw = {}) {
     daily: String(raw.daily ?? "").slice(0, 10),
     level: Math.min(9, Math.max(1, Number(raw.level) || 1)),
     proofType: ["none", "photo", "text", "either"].includes(raw.proofType) ? raw.proofType : "either",
+    punish: text(raw.punish, 80),
     avatar: String(raw.avatar ?? "").slice(0, 8),
     avatarColor: /^#[0-9a-f]{6}$/i.test(raw.avatarColor || "") ? raw.avatarColor : "#3dff88",
   };
