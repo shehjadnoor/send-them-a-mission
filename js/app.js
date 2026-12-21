@@ -1,6 +1,6 @@
-import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm } from "./mission.js?v=44";
+import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm } from "./mission.js?v=45";
 
-import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile, sha256Hex, newSenderKey } from "./live.js?v=44";
+import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile, sha256Hex, newSenderKey } from "./live.js?v=45";
 const $ = (id) => document.getElementById(id);
 // escape user text before it goes into innerHTML
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g,
@@ -292,7 +292,9 @@ let currentLive = null;
 let unsubTrack = null;
 async function liveMissionLink(m) {
   try {
-    const record = await createLiveMission(m);
+    let record;
+    try { record = await createLiveMission(m); }
+    catch { record = await createLiveMission(m); }
     currentLive = record;
     saveHistory(record);
     try {
@@ -306,6 +308,7 @@ async function liveMissionLink(m) {
     startTracking(record.id);
     return `${location.origin}${location.pathname}?m=${record.id}`;
   } catch {
+    toast(lang === "bn" ? "লাইভ লিংক বানাতে সমস্যা, লম্বা লিংক দেওয়া হলো" : "Live link failed, long link used");
     return missionLink(m);
   }
 }
