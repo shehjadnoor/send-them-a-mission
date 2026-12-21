@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=46">
+<link rel="stylesheet" href="style.css?v=47">
 </head>
 <body>
 <header class="top">
@@ -37,6 +37,7 @@
       <button id="langBn" type="button">বাংলা</button>
     </div>
     <button id="profileBtn" class="ghost">👤 <span data-i18n="profile">Profile</span></button>
+    <button id="helpBtn" class="ghost help-btn" type="button">? <span data-i18n="help">Help</span></button>
     <button id="newMissionBtn" class="ghost" hidden>Create your own</button>
   </div>
 </header>
@@ -333,6 +334,19 @@
   </div>
 <div id="toast" role="status"></div>
 <canvas id="confetti" hidden></canvas>
-<script type="module" src="js/app.js?v=46"></script>
+<script type="module" src="js/app.js?v=47"></script>
+<div id="helpModal" class="modal" hidden>
+  <div class="panel modal-card help-card">
+    <h2 data-i18n="howToPlay">How to play</h2>
+    <ol class="help-steps">
+      <li><span>🎯</span><p data-i18n="helpStep1">Pick a dare and write who it is for.</p></li>
+      <li><span>🔗</span><p data-i18n="helpStep2">Send the short link on WhatsApp or Messenger.</p></li>
+      <li><span>📸</span><p data-i18n="helpStep3">They accept, do the mission and send proof.</p></li>
+      <li><span>✅</span><p data-i18n="helpStep4">You approve in Tracking. Proof is encrypted, only you can see it.</p></li>
+    </ol>
+    <p class="hint" data-i18n="helpNote">No signup for anyone. Tracking works in the same phone and browser you sent from.</p>
+    <button id="helpClose" class="primary" type="button" data-i18n="gotIt">Got it</button>
+  </div>
+</div>
 </body>
 </html>

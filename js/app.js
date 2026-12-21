@@ -1,6 +1,6 @@
-import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm } from "./mission.js?v=46";
+import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm } from "./mission.js?v=47";
 
-import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile, sha256Hex, newSenderKey } from "./live.js?v=46";
+import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile, sha256Hex, newSenderKey } from "./live.js?v=47";
 const $ = (id) => document.getElementById(id);
 // escape user text before it goes into innerHTML
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g,
@@ -61,7 +61,7 @@ const STR = {
     statusSeen: "Opened — they are looking at it", streak: (n) => n ? `🔥 ${n} day streak` : "",
     distanceAway: (km) => `📍 ${km} away`, openMap: "Open in Maps",
     winner: (name) => `🏆 ${name} finished first`, joined: (name) => `${name} joined`,
-    statVisited: "visited", profile: "Profile", tabCreate: "Create", tabHof: "Hall of Fame", tabTrack: "Tracking", viewTracking: "View live tracking →", trackEmpty: "No mission here yet. Tracking lives on the device/browser you sent from — same phone, same browser. Or paste the mission link below.",
+    statVisited: "visited", profile: "Profile", help: "Help", howToPlay: "How to play", helpStep1: "Pick a dare and write who it is for.", helpStep2: "Send the short link on WhatsApp or Messenger.", helpStep3: "They accept, do the mission and send proof.", helpStep4: "You approve in Tracking. Proof is encrypted, only you can see it.", helpNote: "No signup for anyone. Tracking works in the same phone and browser you sent from.", gotIt: "Got it", tabCreate: "Create", tabHof: "Hall of Fame", tabTrack: "Tracking", viewTracking: "View live tracking →", trackEmpty: "No mission here yet. Tracking lives on the device/browser you sent from — same phone, same browser. Or paste the mission link below.",
     trackLinkPh: "Paste mission link to track", trackLinkBtn: "Track", customTime: "Custom…", unitMin: "minutes", unitHour: "hours", unitDay: "days", starText: "Liked it? A star helps a lot.", starBtn: "Star on GitHub", proofEither: "Photo or text", proofPhoto: "Photo only", proofTextOpt: "Text answer only", proofNone: "No proof, trust",
     trophies: "Trophies", sentTab: "Sent", receivedTab: "Received", badges: "Badges",
     proofType: "Proof needed", saveDare: "Save as my dare", approve: "Approve ✓", reject: "Reject ✗",
@@ -135,7 +135,7 @@ const STR = {
     statusSeen: "খুলেছে — দেখছে এখন", streak: (n) => n ? `🔥 ${bnDigits(n)} দিনের স্ট্রিক` : "",
     distanceAway: (km) => `📍 ${km} দূরে`, openMap: "ম্যাপে খোলো",
     winner: (name) => `🏆 ${name} সবার আগে শেষ করছে`, joined: (name) => `${name} ঢুকছে`,
-    statVisited: "দেখেছে", profile: "প্রোফাইল", tabCreate: "মিশন বানা", tabTrack: "ট্র্যাকিং", viewTracking: "লাইভ ট্র্যাকিং দেখ →", trackEmpty: "এখানে এখনো মিশন নাই। ট্র্যাকিং থাকে যে ফোন/ব্রাউজার থেকে পাঠাইছিস সেখানেই — একই ফোন, একই ব্রাউজার। বা নিচে মিশনের লিংক পেস্ট কর।",
+    statVisited: "দেখেছে", profile: "প্রোফাইল", help: "সাহায্য", howToPlay: "কেমনে খেলবি", helpStep1: "একটা ডেয়ার বাছ, কার জন্য লিখ।", helpStep2: "ছোট লিংকটা WhatsApp বা Messenger এ পাঠা।", helpStep3: "সে অ্যাকসেপ্ট করে মিশন ডান করে প্রুফ পাঠাবে।", helpStep4: "Tracking থেকে অ্যাপ্রুভ কর। প্রুফ এনক্রিপ্টেড, শুধু তুই দেখতে পারবি।", helpNote: "কারো সাইনআপ লাগবে না। যে ফোন আর ব্রাউজার থেকে পাঠাইছস, Tracking ওইখানেই কাজ করবে।", gotIt: "বুঝছি", tabCreate: "মিশন বানা", tabTrack: "ট্র্যাকিং", viewTracking: "লাইভ ট্র্যাকিং দেখ →", trackEmpty: "এখানে এখনো মিশন নাই। ট্র্যাকিং থাকে যে ফোন/ব্রাউজার থেকে পাঠাইছিস সেখানেই — একই ফোন, একই ব্রাউজার। বা নিচে মিশনের লিংক পেস্ট কর।",
     trackLinkPh: "ট্র্যাক করতে মিশনের লিংক পেস্ট কর", trackLinkBtn: "ট্র্যাক কর", customTime: "নিজের মতো…", unitMin: "মিনিট", unitHour: "ঘণ্টা", unitDay: "দিন", starText: "ভালো লাগছে? একটা স্টার দিলে অনেক উপকার।", starBtn: "GitHub-এ স্টার দে", proofEither: "ছবি বা লেখা", proofPhoto: "শুধু ছবি", proofTextOpt: "শুধু লেখা উত্তর", proofNone: "প্রুফ নাই, বিশ্বাস", tabHof: "হল অব ফেম",
     trophies: "ট্রফি", sentTab: "পাঠাইছি", receivedTab: "পাইছি", badges: "ব্যাজ",
     proofType: "প্রুফ লাগবে", saveDare: "আমার ডেয়ার সেভ কর", approve: "ঠিক আছে ✓", reject: "হয় নাই ✗",
@@ -1637,3 +1637,8 @@ if (shortId || params.get("live")) {
     toast(t("yourTurn", back));
   }
 }
+
+// help modal
+$("helpBtn")?.addEventListener("click", () => { $("helpModal").hidden = false; });
+$("helpClose")?.addEventListener("click", () => { $("helpModal").hidden = true; });
+$("helpModal")?.addEventListener("click", (e) => { if (e.target === $("helpModal")) $("helpModal").hidden = true; });
