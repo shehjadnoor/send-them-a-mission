@@ -1,6 +1,6 @@
-import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm } from "./mission.js?v=43";
+import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm } from "./mission.js?v=44";
 
-import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile, sha256Hex, newSenderKey } from "./live.js?v=43";
+import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile, sha256Hex, newSenderKey } from "./live.js?v=44";
 const $ = (id) => document.getElementById(id);
 // escape user text before it goes into innerHTML
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g,
@@ -977,7 +977,9 @@ function initReceiver(m, liveId = null, liveRecord = null) {
     logReceived({ id: liveId || key, title: m.title, from: m.from,
       status: done ? "complete" : "failed", difficulty: m.difficulty,
       hearts: m.hearts, proof: proofData, at: Date.now() });
-    if (!replay) syncLive({ status: liveStatus || (done ? "complete" : "failed"), proof: proofData });
+    // rules require empty proof on decline, so never send a picked photo with it
+    if (!replay) syncLive({ status: liveStatus || (done ? "complete" : "failed"),
+      proof: liveStatus === "declined" ? "" : proofData });
     if (!replay && done && liveId) bumpCounter("completed");
     if (!replay && done && m.daily) {
       try {
@@ -1023,8 +1025,8 @@ function initReceiver(m, liveId = null, liveRecord = null) {
     save({ status: "failed", at: Date.now(), startedAt: state?.startedAt });
     show("recvDone");
     $("resubmitBtn").hidden = true;
-    $("punishBox").hidden = done || !m.punish;
-    if (!done && m.punish) $("punishText").textContent = t("punishOffer", m.punish);
+    $("punishBox").hidden = !m.punish;
+    if (m.punish) $("punishText").textContent = t("punishOffer", m.punish);
     const stamp = $("doneStamp");
     stamp.textContent = t("stampFail");
     stamp.classList.add("failed");
