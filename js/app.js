@@ -1,6 +1,6 @@
-import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm } from "./mission.js?v=45";
+import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm } from "./mission.js?v=46";
 
-import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile, sha256Hex, newSenderKey } from "./live.js?v=45";
+import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile, sha256Hex, newSenderKey } from "./live.js?v=46";
 const $ = (id) => document.getElementById(id);
 // escape user text before it goes into innerHTML
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g,
@@ -290,27 +290,48 @@ function missionLink(m) {
 
 let currentLive = null;
 let unsubTrack = null;
+let liveLinkCache = null;
 async function liveMissionLink(m) {
-  try {
-    let record;
-    try { record = await createLiveMission(m); }
-    catch { record = await createLiveMission(m); }
-    currentLive = record;
-    saveHistory(record);
-    try {
-      const recent = JSON.parse(localStorage.getItem("stm-recent") || "[]")
-        .filter((n) => n !== m.to);
-      recent.unshift(m.to);
-      localStorage.setItem("stm-recent", JSON.stringify(recent.slice(0, 5)));
-      window.__renderRecent?.();
-    } catch { /* ignore */ }
-    $("quickShare").hidden = false;
-    startTracking(record.id);
-    return `${location.origin}${location.pathname}?m=${record.id}`;
-  } catch {
-    toast(lang === "bn" ? "লাইভ লিংক বানাতে সমস্যা, লম্বা লিংক দেওয়া হলো" : "Live link failed, long link used");
-    return missionLink(m);
+  // same unchanged form = same mission, so copy, share and quick-share
+  // all hand out one link instead of creating a new mission each tap
+  const key = JSON.stringify(m);
+  if (liveLinkCache?.key === key) {
+    const cache = liveLinkCache;
+    const url = await cache.promise;
+    if (cache.id && currentLive?.id !== cache.id) {
+      $("quickShare").hidden = false;
+      startTracking(cache.id);
+    }
+    return url;
   }
+  const cache = { key, id: "", promise: null };
+  cache.promise = (async () => {
+    try {
+      let record;
+      try { record = await createLiveMission(m); }
+      catch { record = await createLiveMission(m); }
+      cache.id = record.id;
+      currentLive = record;
+      saveHistory(record);
+      try {
+        const recent = JSON.parse(localStorage.getItem("stm-recent") || "[]")
+          .filter((n) => n !== m.to);
+        recent.unshift(m.to);
+        localStorage.setItem("stm-recent", JSON.stringify(recent.slice(0, 5)));
+        window.__renderRecent?.();
+      } catch { /* ignore */ }
+      $("quickShare").hidden = false;
+      startTracking(record.id);
+      return `${location.origin}${location.pathname}?m=${record.id}`;
+    } catch {
+      // do not cache the long fallback, next tap retries the short link
+      if (liveLinkCache === cache) liveLinkCache = null;
+      toast(lang === "bn" ? "লাইভ লিংক বানাতে সমস্যা, লম্বা লিংক দেওয়া হলো" : "Live link failed, long link used");
+      return missionLink(m);
+    }
+  })();
+  liveLinkCache = cache;
+  return cache.promise;
 }
 function statusText(status) {
   return {
@@ -357,6 +378,11 @@ function startTracking(id) {
     lastStatus = record.status;
     if (record.status === "sent" && Date.now() - record.createdAt > 24 * 3600 * 1000) {
       record = { ...record, status: "expired" };
+    }
+    // finished mission: next copy/share of the same form makes a fresh one
+    if (liveLinkCache?.id === record.id &&
+        ["complete", "failed", "declined", "cancelled", "expired"].includes(record.status)) {
+      liveLinkCache = null;
     }
     currentLive = record;
     $("validateBox").hidden = record.status !== "pending";
