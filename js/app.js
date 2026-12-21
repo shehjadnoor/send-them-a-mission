@@ -496,6 +496,16 @@ function renderPresets() {
   if (!box) return;
   renderFilters();
   box.innerHTML = "";
+  const customBtn = document.createElement("button");
+  customBtn.className = "preset custom-chip";
+  customBtn.textContent = lang === "bn" ? "✏️ নিজের মতো" : "✏️ Custom";
+  customBtn.onclick = () => {
+    for (const id of ["titleInput", "detailsInput", "placeInput", "rewardInput", "punishInput"]) $(id).value = "";
+    refresh();
+    $("titleInput").focus();
+    toast(lang === "bn" ? "এবার নিজের ডেয়ার লিখ" : "Write your own dare");
+  };
+  box.appendChild(customBtn);
   const list = PRESETS.filter((p) =>
     presetFilter === "all" ? true :
     presetFilter === "trending" ? TRENDING.includes(p.title) :
@@ -520,6 +530,10 @@ function initCreator() {
   });
   for (const id of ["fromInput", "toInput", "titleInput", "detailsInput", "placeInput", "rewardInput", "categoryInput", "minutesInput", "customTimeNum", "customTimeUnit", "difficultyInput", "heartsInput", "groupInput"]) {
     $(id).addEventListener("input", refresh);
+  }
+  // tap a preset-filled field and typing replaces it, no manual deleting
+  for (const id of ["titleInput", "detailsInput", "placeInput", "rewardInput"]) {
+    $(id).addEventListener("focus", (e) => setTimeout(() => e.target.select(), 0));
   }
   $("randomBtn").onclick = () => {
     const p = PRESETS[Math.floor(Math.random() * PRESETS.length)];
@@ -1039,7 +1053,7 @@ function initReceiver(m, liveId = null, liveRecord = null) {
     stamp.textContent = done ? t("stampDone") : t("stampFail");
     stamp.classList.toggle("failed", !done);
     $("doneText").textContent = text;
-    if (done && celebrate) confetti();
+    if (done && celebrate) { confetti(); ping("win"); }
   }
   function showWaiting() {
     clearInterval(tick);
@@ -1434,15 +1448,15 @@ function ping(kind = "pop") {
   try {
     const ctx = ping.ctx || (ping.ctx = new (window.AudioContext || window.webkitAudioContext)());
     if (ctx.state === "suspended") ctx.resume();
-    const notes = kind === "win" ? [659.25, 783.99, 1046.5]
+    const notes = kind === "win" ? [523.25, 659.25, 783.99, 1046.5]
       : kind === "fail" ? [392, 311.13]
       : [880, 1174.66];
     notes.forEach((freq, i) => {
       const o = ctx.createOscillator(); const g = ctx.createGain();
-      const start = ctx.currentTime + i * 0.09;
+      const start = ctx.currentTime + i * (kind === "win" ? 0.13 : 0.09);
       o.type = "sine"; o.frequency.value = freq;
       g.gain.setValueAtTime(0, start);
-      g.gain.linearRampToValueAtTime(0.12, start + 0.02);
+      g.gain.linearRampToValueAtTime(kind === "win" ? 0.09 : 0.07, start + 0.03);
       g.gain.exponentialRampToValueAtTime(0.0001, start + 0.45);
       o.connect(g); g.connect(ctx.destination);
       o.start(start); o.stop(start + 0.5);
@@ -1513,8 +1527,9 @@ function renderHof() {
   try { streak = Number(localStorage.getItem("stm-streak") || 0); } catch { /* ignore */ }
   $("hofName").textContent = p?.name || "—";
   $("hofAvatar").innerHTML = p?.photo ? `<img src="${esc(p.photo)}">` : esc(p?.avatar || "👤");
-  $("hofStats").textContent =
-    `Lv.${level} · ${xp} XP · 🔥 ${streak} · ${t("sentTab")} ${sent.length} · ${t("receivedTab")} ${received.length} · ✓ ${wins.length} · 🏳️ ${losses.length}`;
+  $("hofStats").textContent = lang === "bn"
+    ? `লেভেল ${level} · ${xp} XP · স্ট্রিক ${streak} দিন · পাঠানো ${sent.length} · পাওয়া ${received.length} · ডান ${wins.length} · ছেড়ে দিছে ${losses.length}`
+    : `Level ${level} · ${xp} XP · ${streak}-day streak · Sent ${sent.length} · Received ${received.length} · Done ${wins.length} · Gave up ${losses.length}`;
   $("levelFill").style.width = `${xp % 100}%`;
   $("levelText").textContent = t("levelNext", 100 - (xp % 100));
   const finished = received.filter((x) => ["complete", "failed"].includes(x.status));
@@ -1534,7 +1549,8 @@ function renderHof() {
         <div class="trophy gave-up"><div style="font-size:44px">🏳️</div>
         <strong>${esc(x.title)}</strong><br><span>-${(x.difficulty || 2) * 5} XP</span>
         <p class="stamp-mini failed">${t("gaveUpCard")}</p><span>${esc(x.from || "")}</span></div>`).join("")}</div>`
-      : `<p class="hint">${t("hofEmpty")}</p>`;
+      : `<div class="hof-empty"><div style="font-size:52px">🏆</div><p>${t("hofEmpty")}</p><button class="primary" id="hofCreateBtn" type="button">${lang === "bn" ? "মিশন পাঠা 🎯" : "Send a mission 🎯"}</button></div>`;
+    $("hofCreateBtn")?.addEventListener("click", () => switchTab("create"));
   } else if (hofTab === "sent") {
     list.innerHTML = sent.length
       ? sent.map((x) => `<div class="hof-item" data-track="${esc(x.id)}"><strong>${esc(x.title)}</strong><span>→ ${esc(x.to)}</span></div>`).join("")
@@ -1651,3 +1667,8 @@ $("helpBtn")?.addEventListener("click", () => {
 });
 $("helpClose")?.addEventListener("click", () => { $("helpModal").hidden = true; });
 $("helpModal")?.addEventListener("click", (e) => { if (e.target === $("helpModal")) $("helpModal").hidden = true; });
+
+// receiver done close -> homepage
+$("recvClose")?.addEventListener("click", () => { location.href = location.pathname; });
+$("recvHomeBtn")?.addEventListener("click", () => { location.href = location.pathname; });
+if ($("recvHomeBtn")) $("recvHomeBtn").textContent = lang === "bn" ? "🏠 হোমে যা" : "🏠 Home";

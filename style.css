@@ -336,3 +336,14 @@ footer { text-align: center; }
 .help-steps p { margin: 0; line-height: 1.5; }
 .help-card .primary { width: 100%; margin-top: 12px; }
 @media (max-width: 640px) { .head-actions { flex-wrap: wrap; } .help-btn { padding: 9px 13px; } }
+
+/* full height layout, footer sits at bottom */
+body { display: flex; flex-direction: column; min-height: 100dvh; }
+main { flex: 1; width: 100%; }
+.star-box { margin-top: auto; padding-top: 18px; }
+.custom-chip { border-color: rgba(255,194,75,.6) !important; color: var(--amber) !important; font-weight: 700; }
+.hof-empty { text-align: center; padding: 34px 16px; display: grid; gap: 12px; justify-items: center; }
+.hof-empty p { color: var(--muted); margin: 0; }
+#recvDone { position: relative; }
+.recv-close { position: absolute; top: -6px; right: 0; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255,255,255,.05); color: var(--text); font-size: 17px; cursor: pointer; }
+.recv-close:hover { border-color: var(--amber); color: var(--amber); }
