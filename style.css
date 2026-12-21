@@ -347,3 +347,4 @@ main { flex: 1; width: 100%; }
 #recvDone { position: relative; }
 .recv-close { position: absolute; top: -6px; right: 0; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255,255,255,.05); color: var(--text); font-size: 17px; cursor: pointer; }
 .recv-close:hover { border-color: var(--amber); color: var(--amber); }
+body > header, body > .stats, body > .tabs, body > main, body > .star-box, body > footer { width: 100%; box-sizing: border-box; }
