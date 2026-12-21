@@ -1672,3 +1672,21 @@ $("helpModal")?.addEventListener("click", (e) => { if (e.target === $("helpModal
 $("recvClose")?.addEventListener("click", () => { location.href = location.pathname; });
 $("recvHomeBtn")?.addEventListener("click", () => { location.href = location.pathname; });
 if ($("recvHomeBtn")) $("recvHomeBtn").textContent = lang === "bn" ? "🏠 হোমে যা" : "🏠 Home";
+
+
+// clear x inside text fields
+for (const id of ["titleInput", "detailsInput", "placeInput", "rewardInput", "fromInput", "toInput"]) {
+  const input = $(id);
+  if (!input) continue;
+  const wrap = document.createElement("span");
+  wrap.className = "clear-wrap";
+  input.parentNode.insertBefore(wrap, input);
+  wrap.appendChild(input);
+  const x = document.createElement("button");
+  x.type = "button"; x.className = "clear-x"; x.textContent = "✕"; x.hidden = !input.value;
+  x.setAttribute("aria-label", "Clear");
+  x.onclick = () => { input.value = ""; x.hidden = true; refresh(); input.focus(); };
+  wrap.appendChild(x);
+  input.addEventListener("input", () => { x.hidden = !input.value; });
+  setInterval(() => { x.hidden = !input.value; }, 600);
+}

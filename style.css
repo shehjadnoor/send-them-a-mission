@@ -348,3 +348,10 @@ main { flex: 1; width: 100%; }
 .recv-close { position: absolute; top: -6px; right: 0; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255,255,255,.05); color: var(--text); font-size: 17px; cursor: pointer; }
 .recv-close:hover { border-color: var(--amber); color: var(--amber); }
 body > header, body > .stats, body > .tabs, body > main, body > .star-box, body > footer { width: 100%; box-sizing: border-box; }
+.custom-big { width: 100%; padding: 16px; margin-bottom: 14px; border-radius: 16px; border: 1.5px dashed rgba(255,194,75,.65); background: linear-gradient(135deg, rgba(255,194,75,.14), rgba(61,255,136,.08)); color: var(--amber); font-size: 17px; font-weight: 800; cursor: pointer; }
+.custom-big:hover { background: linear-gradient(135deg, rgba(255,194,75,.22), rgba(61,255,136,.14)); }
+.clear-wrap { position: relative; display: block; }
+.clear-wrap input, .clear-wrap textarea { width: 100%; box-sizing: border-box; padding-right: 42px; }
+.clear-x { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255,255,255,.06); color: var(--muted); font-size: 13px; cursor: pointer; }
+.clear-x:hover { color: var(--amber); border-color: var(--amber); }
+.clear-x { width: 30px !important; min-width: 30px; height: 30px; padding: 0; line-height: 1; display: grid; place-items: center; }
