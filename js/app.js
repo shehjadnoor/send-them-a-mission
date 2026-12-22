@@ -193,7 +193,18 @@ function setLang(next, rerender = true) {
     const match = PRESETS.find((p) => p.title === current || p.titleBn === current);
     if (match && !$("creator").hidden) {
       const keep = readForm();
-      writeForm({ ...presetFor(match), from: keep.from, to: keep.to });
+      const p = presetFor(match);
+      // swap only fields still holding the preset text, keep user tweaks
+      // and sender settings like punish, group and the map pin
+      const swap = (mine, en, bn, next) => (mine === en || mine === bn ? next : mine);
+      writeForm({ ...keep, ...p, from: keep.from, to: keep.to,
+        details: swap(keep.details, match.details, match.detailsBn, p.details),
+        place: swap(keep.place, match.place, match.placeBn, p.place),
+        reward: swap(keep.reward, match.reward, match.rewardBn, p.reward),
+        minutes: keep.minutes, difficulty: keep.difficulty, category: keep.category,
+        punish: keep.punish, proofType: keep.proofType, group: keep.group,
+        hearts: keep.hearts, lat: keep.lat, lng: keep.lng,
+        daily: keep.daily, level: keep.level });
     } else refresh();
   }
 }
@@ -516,7 +527,10 @@ function renderPresets() {
     b.textContent = presetFor(p).title;
     b.onclick = () => {
       const keep = readForm();
-      writeForm({ ...presetFor(p), from: keep.from, to: keep.to });
+      // preset fills the dare, sender settings stay as set
+      writeForm({ ...presetFor(p), from: keep.from, to: keep.to,
+        punish: keep.punish, proofType: keep.proofType, group: keep.group,
+        hearts: keep.hearts, lat: keep.lat, lng: keep.lng });
       toast(t("presetLoaded"));
     };
     box.appendChild(b);
@@ -538,14 +552,21 @@ function initCreator() {
   $("randomBtn").onclick = () => {
     const p = PRESETS[Math.floor(Math.random() * PRESETS.length)];
     const keep = readForm();
-    writeForm({ ...presetFor(p), from: keep.from, to: keep.to });
+    writeForm({ ...presetFor(p), from: keep.from, to: keep.to,
+      punish: keep.punish, proofType: keep.proofType, group: keep.group,
+      hearts: keep.hearts, lat: keep.lat, lng: keep.lng });
   };
   $("copyBtn").onclick = async () => copyText(await liveMissionLink(readForm()), t("linkCopied"));
   $("shareBtn").onclick = async () => {
     const m = readForm();
     const data = { title: "Send Them a Mission", text: t("shareSend", m), url: await liveMissionLink(m) };
     if (navigator.share) {
-      try { await navigator.share(data); } catch { /* user closed the sheet */ }
+      try { await navigator.share(data); }
+      catch (err) {
+        // creating the link first can lose the tap activation on some
+        // phones, so share gets refused; copy instead of doing nothing
+        if (err?.name !== "AbortError") copyText(`${data.text} ${data.url}`, t("missionCopied"));
+      }
     } else {
       copyText(`${data.text} ${data.url}`, t("missionCopied"));
     }
@@ -567,7 +588,9 @@ function initCreator() {
   $("streakText").textContent = t("streak", streak);
   $("dailyBtn").onclick = () => {
     const keep = readForm();
-    writeForm({ ...presetFor(daily.preset), from: keep.from, to: keep.to, daily: daily.key });
+    writeForm({ ...presetFor(daily.preset), from: keep.from, to: keep.to, daily: daily.key,
+      punish: keep.punish, proofType: keep.proofType, group: keep.group,
+      hearts: keep.hearts, lat: keep.lat, lng: keep.lng });
     toast(t("presetLoaded"));
   };
   // map pin, leaflet loaded only when asked
@@ -770,6 +793,8 @@ function initCreator() {
   // quick share
   document.querySelectorAll("#quickShare button").forEach((b) => {
     b.onclick = async () => {
+      // open the tab inside the tap, browsers block it after the await
+      const win = window.open("", "_blank");
       const url = await liveMissionLink(readForm());
       const text = encodeURIComponent(url);
       const targets = {
@@ -777,7 +802,8 @@ function initCreator() {
         messenger: `https://m.me/?link=${text}`,
         facebook: `https://www.facebook.com/sharer/sharer.php?u=${text}`,
       };
-      window.open(targets[b.dataset.share], "_blank");
+      if (win) win.location = targets[b.dataset.share];
+      else copyText(url, t("linkCopied"));
     };
   });
   renderHistory();
