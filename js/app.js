@@ -1675,7 +1675,7 @@ if ($("recvHomeBtn")) $("recvHomeBtn").textContent = lang === "bn" ? "🏠 হ�
 
 
 // clear x inside text fields
-for (const id of ["titleInput", "detailsInput", "placeInput", "rewardInput"]) {
+for (const id of ["titleInput", "detailsInput", "placeInput", "rewardInput", "punishInput"]) {
   const input = $(id);
   if (!input) continue;
   const wrap = document.createElement("span");
