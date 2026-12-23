@@ -955,8 +955,11 @@ function initReceiver(m, liveId = null, liveRecord = null) {
         $("recvReactions").classList.add("pop");
       }
       lastReactions = count;
-      if (record.proof && !proofData) { proofData = record.proof; }
+      // cloud proof is encrypted (enc:...), never reuse it as the photo:
+      // resubmitting it would encrypt the ciphertext and the sender
+      // would decrypt to gibberish. own plain copy wins, plain legacy ok
       if (!proofData && state?.proof) proofData = state.proof;
+      if (!proofData && record.proof?.startsWith("data:")) proofData = record.proof;
       if (record.status === lastStatus) return;
       const prev = lastStatus;
       lastStatus = record.status;
@@ -1006,21 +1009,28 @@ function initReceiver(m, liveId = null, liveRecord = null) {
   $("galleryBtn").onclick = () => $("proofInput").click();
   const onProofFiles = async (e) => {
     const files = [...(e.target.files || [])];
+    e.target.value = ""; // same file can be picked again after a reject
     if (!files.length) return;
     const video = files.find((f) => f.type.startsWith("video/"));
     if (video) {
       if (video.size > 450 * 1024) { toast(t("videoTooBig")); return; }
-      proofData = await new Promise((res) => {
+      const data = await new Promise((res) => {
         const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => res("");
         r.readAsDataURL(video);
       });
+      if (!data) { toast(t("needProof")); return; }
+      proofData = data;
       $("proofPreviewVideo").src = proofData;
       $("proofPreviewVideo").hidden = false;
       $("proofPreview").hidden = true;
       return;
     }
     const photos = files.filter((f) => f.type.startsWith("image/")).slice(0, 4);
-    proofData = photos.length > 1 ? await collagePhotos(photos) : await compressPhoto(photos[0]);
+    // heic and friends pass the picker but cannot decode in most browsers
+    const data = !photos.length ? ""
+      : photos.length > 1 ? await collagePhotos(photos) : await compressPhoto(photos[0]);
+    if (!data) { toast(t("needProof")); return; }
+    proofData = data;
     $("proofPreview").src = proofData;
     $("proofPreview").hidden = false;
     $("proofPreviewVideo").hidden = true;
@@ -1030,6 +1040,18 @@ function initReceiver(m, liveId = null, liveRecord = null) {
   }
   let state = null;
   try { state = JSON.parse(localStorage.getItem(key) || "null"); } catch { state = null; }
+  // reopened while waiting: own plain proof is still here, show it again
+  // so resubmit does not look like the photo vanished
+  if (state?.proof?.startsWith("data:")) {
+    proofData = state.proof;
+    if (proofData.startsWith("data:video")) {
+      $("proofPreviewVideo").src = proofData;
+      $("proofPreviewVideo").hidden = false;
+    } else {
+      $("proofPreview").src = proofData;
+      $("proofPreview").hidden = false;
+    }
+  }
 
   let tick = null;
   function save(s) {
@@ -1045,7 +1067,7 @@ function initReceiver(m, liveId = null, liveRecord = null) {
     save({ status: done ? "complete" : "failed", at: Date.now(), startedAt: state?.startedAt });
     logReceived({ id: liveId || key, title: m.title, from: m.from,
       status: done ? "complete" : "failed", difficulty: m.difficulty,
-      hearts: m.hearts, proof: proofData, at: Date.now() });
+      hearts: m.hearts, proof: proofData.startsWith("data:") ? proofData : "", at: Date.now() });
     // rules require empty proof on decline, so never send a picked photo with it
     if (!replay) syncLive({ status: liveStatus || (done ? "complete" : "failed"),
       proof: liveStatus === "declined" ? "" : proofData });
@@ -1149,7 +1171,15 @@ function initReceiver(m, liveId = null, liveRecord = null) {
     runTimer();
   };
   $("declineBtn").onclick = () => finish(false, t("declineText", m), true, "declined");
+  let submitting = false;
   $("completeBtn").onclick = async () => {
+    if (submitting) return;
+    // timer pauses in background / camera on phones, so the deadline
+    // has to be checked here too, not only by the ticking interval
+    if (state?.deadline && state.deadline <= Date.now()) {
+      finish(false, t("timeoutText", m));
+      return;
+    }
     const proofText = $("proofTextInput").value.trim();
     const pt = m.proofType || "either";
     if ((pt === "photo" && !proofData) ||
@@ -1159,6 +1189,7 @@ function initReceiver(m, liveId = null, liveRecord = null) {
       return;
     }
     if (liveId && pt !== "none") {
+      submitting = true; // encrypting takes a moment, block double taps
       clearInterval(tick);
       save({ status: "pending", startedAt: state?.startedAt, proof: proofData });
       let outProof = proofData, outText = proofText;
@@ -1170,6 +1201,7 @@ function initReceiver(m, liveId = null, liveRecord = null) {
         } catch { /* fall back to plain */ }
       }
       syncLive({ status: "pending", proof: outProof, proofText: outText });
+      submitting = false;
       showWaiting();
       ping();
     } else {
