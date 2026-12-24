@@ -1,6 +1,6 @@
-import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm } from "./mission.js?v=47";
+import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm } from "./mission.js?v=56";
 
-import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile, sha256Hex, newSenderKey } from "./live.js?v=47";
+import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile, sha256Hex, newSenderKey } from "./live.js?v=56";
 const $ = (id) => document.getElementById(id);
 // escape user text before it goes into innerHTML
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g,
@@ -375,8 +375,10 @@ function renderHistory() {
   }
 }
 let trackTick = null;
+let trackId = "";
 let senderBusy = false;
 function startTracking(id) {
+  trackId = id;
   $("tracking").hidden = false;
   $("trackEmpty").hidden = true;
   $("viewTrackBtn").hidden = false;
@@ -413,7 +415,7 @@ function startTracking(id) {
     $("sentReactions").textContent = record.reactions?.length
       ? `${t("youSent")} ${record.reactions.join(" ")}` : "";
     $("trackProofText").hidden = !proofText;
-    $("cancelBtn").hidden = ["complete", "failed", "cancelled", "expired"].includes(record.status);
+    $("cancelBtn").hidden = ["complete", "failed", "declined", "cancelled", "expired"].includes(record.status);
     $("revengeBtn").hidden = !["failed", "declined"].includes(record.status);
     $("trackStatus").textContent =
       record.status === "sent" && record.seenAt ? t("statusSeen") : statusText(record.status);
@@ -424,6 +426,7 @@ function startTracking(id) {
           .find((x) => x.id === record.id)?.senderPriv;
         if (priv) {
           const plain = await decryptProof(priv, record.proof);
+          if (trackId !== id) return; // switched missions mid-decrypt
           record = { ...record, proof: plain.proof || "",
             proofText: plain.proofText || "", decrypted: true };
           currentLive = record;
@@ -439,6 +442,7 @@ function startTracking(id) {
         proof = JSON.parse(localStorage.getItem("stm-history") || "[]")
           .find((x) => x.id === record.id)?.proof || "";
       } catch { /* ignore */ }
+      if (!proof.startsWith("data:")) proof = "";
     }
     $("trackProofLabel").hidden = !proof;
     if (proof && proof.startsWith("data:video")) {
@@ -572,12 +576,19 @@ function initCreator() {
     }
   };
   $("cardBtn").onclick = () => downloadCard(readForm());
+  let reactQueue = Promise.resolve();
   document.querySelectorAll("#senderReactions button").forEach((b) => {
-    b.onclick = async () => {
+    b.onclick = () => {
       if (!currentLive) return;
+      const id = currentLive.id;
       const reactions = [...(currentLive.reactions || []), b.dataset.react].slice(-30);
-      await updateLive(currentLive.id, { reactions });
-      toast(t("reactionSent"));
+      currentLive = { ...currentLive, reactions };
+      reactQueue = reactQueue.then(async () => {
+        try {
+          await updateLive(id, { reactions });
+          toast(t("reactionSent"));
+        } catch { toast(t("actionFailed")); }
+      });
     };
   });
   // daily dare + streak
@@ -629,12 +640,13 @@ function initCreator() {
   };
   $("trackCardBtn").onclick = () => {
     if (!currentLive) return;
-    let proof = currentLive.proof || "";
+    let proof = currentLive.proof?.startsWith("data:") ? currentLive.proof : "";
     if (!proof) {
       try {
         proof = JSON.parse(localStorage.getItem("stm-history") || "[]")
           .find((x) => x.id === currentLive.id)?.proof || "";
       } catch { /* ignore */ }
+      if (!proof.startsWith("data:")) proof = "";
     }
     downloadResultCard(currentLive.mission, currentLive.status === "complete", proof);
   };
@@ -696,7 +708,7 @@ function initCreator() {
     try {
       const hist = JSON.parse(localStorage.getItem("stm-history") || "[]");
       const item = hist.find((x) => x.id === currentLive.id);
-      if (item) {
+      if (item && !currentLive.proof?.startsWith("enc:")) {
         item.proof = currentLive.proof || "";
         item.proofText = currentLive.proofText || "";
         try { localStorage.setItem("stm-history", JSON.stringify(hist)); }

@@ -1,5 +1,5 @@
 // live sync over firestore REST, demo mode without config
-import { FIREBASE_CONFIG } from "./firebase-config.js?v=47";
+import { FIREBASE_CONFIG } from "./firebase-config.js?v=56";
 
 export const liveMode = FIREBASE_CONFIG?.apiKey ? "firebase" : "demo";
 
@@ -117,9 +117,13 @@ export function subscribeLive(id, onChange) {
   if (liveMode === "firebase") {
     let last = "";
     let stopped = false;
+    let seq = 0;
+    let delivered = 0;
     const poll = async () => {
+      const mine = ++seq;
       const record = await getLive(id);
-      if (record && !stopped) {
+      if (record && !stopped && mine > delivered) {
+        delivered = mine;
         const key = JSON.stringify(record);
         if (key !== last) { last = key; onChange(record); }
       }
