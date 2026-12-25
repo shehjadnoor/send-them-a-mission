@@ -1,6 +1,6 @@
-import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm } from "./mission.js?v=56";
+import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm } from "./mission.js?v=57";
 
-import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile, sha256Hex, newSenderKey } from "./live.js?v=56";
+import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile, sha256Hex, newSenderKey } from "./live.js?v=57";
 const $ = (id) => document.getElementById(id);
 // escape user text before it goes into innerHTML
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g,
@@ -72,7 +72,7 @@ const STR = {
     statusExpired: "Mission expired", needProof: "Add the proof first", resubmit: "Resubmit proof", retry: "Retry", punishLabel: "Punishment dare if they give up (optional)",
     punishAccept: "Accept punishment", punishSkip: "Skip",
     punishOffer: (p) => `Punishment dare: ${p}`, punishDone: "Punishment accepted. Respect.",
-    revengeSend: "Send revenge mission", gaveUpCard: "GAVE UP", linkLoading: "Loading mission…", linkFailed: "Could not load this mission. Check your internet and retry — the link is fine.", levelNext: (xp) => `${xp} XP to next level`, winRate: (p,w,l) => `${p}% completed · ${w} done · ${l} gave up/failed`, videoTooBig: "Video too big (max ~450KB). Send a short clip or paste a video link as text proof.", proofHint: "Up to 4 photos, or one short video", takePhoto: "📷 Take photo", xpHow: "Win: difficulty × 10 + hearts × 5 XP · Give up: −difficulty × 5 XP, streak resets",
+    revengeSend: "Send revenge mission", gaveUpCard: "GAVE UP", linkLoading: "Loading mission…", linkFailed: "Could not load this mission. Check your internet and retry — the link is fine.", levelNext: (xp) => `${xp} XP to next level`, winRate: (p,w,l) => `${p}% completed · ${w} done · ${l} gave up/failed`, videoTooBig: "Video too big (max ~450KB). Send a short clip or paste a video link as text proof.", proofTooBig: "Proof too big — send a smaller photo or a shorter clip.", proofLocked: "Proof is locked on this browser — approve from the phone and browser you sent from, so the proof is not lost.", proofHint: "Up to 4 photos, or one short video", takePhoto: "📷 Take photo", xpHow: "Win: difficulty × 10 + hearts × 5 XP · Give up: −difficulty × 5 XP, streak resets",
     levelProgress: "Level progress", proofLabel: "Proof", sendReaction: "Send a reaction", youSent: "You sent:", approveKeyFail: "Approve failed: sender key mismatch. Open Tracking in the browser you sent from.", approveNetFail: "Approve failed: connection problem. Tap again.", recentForm: "Recent form (last 10 missions)",
     completionRate: "Completion rate", xpWin: (x) => `Win this: +${x} XP`, recordVideo: "🎥 Record video", fromGallery: "🖼 Gallery",
     approvedText: (m) => `Approved! ${m.from} accepted your proof. Reward: ${m.reward}`,
@@ -146,7 +146,7 @@ const STR = {
     statusExpired: "মিশনের সময় শেষ", needProof: "আগে প্রুফ দে", resubmit: "আবার প্রুফ পাঠা", retry: "আবার চেষ্টা কর", punishLabel: "হাল ছাড়লে শাস্তির ডেয়ার (ঐচ্ছিক)",
     punishAccept: "শাস্তি মেনে নিলাম", punishSkip: "বাদ দে",
     punishOffer: (p) => `শাস্তির ডেয়ার: ${p}`, punishDone: "শাস্তি মেনে নিছে। রেসপেক্ট।",
-    revengeSend: "শোধের মিশন পাঠা", gaveUpCard: "হাল ছাড়ছে", linkLoading: "মিশন লোড হচ্ছে…", linkFailed: "মিশনটা লোড হয় নাই। নেট চেক করে আবার চেষ্টা কর — লিংক ঠিক আছে।", levelNext: (xp) => `পরের লেভেলে ${bnDigits(xp)} XP বাকি`, winRate: (p,w,l) => `${bnDigits(p)}% শেষ · ${bnDigits(w)} ডান · ${bnDigits(l)} হাল ছাড়া/ফেইল`, videoTooBig: "ভিডিও বড় বেশি (সর্বোচ্চ ~৪৫০KB)। ছোট ক্লিপ দে, না হলে লেখা প্রুফে ভিডিও লিংক দে।", proofHint: "সর্বোচ্চ ৪টা ছবি, বা একটা ছোট ভিডিও", takePhoto: "📷 ছবি তোল", xpHow: "জিতলে: কঠিন × ১০ + হার্ট × ৫ XP · হাল ছাড়লে: −কঠিন × ৫ XP, স্ট্রিক শেষ",
+    revengeSend: "শোধের মিশন পাঠা", gaveUpCard: "হাল ছাড়ছে", linkLoading: "মিশন লোড হচ্ছে…", linkFailed: "মিশনটা লোড হয় নাই। নেট চেক করে আবার চেষ্টা কর — লিংক ঠিক আছে।", levelNext: (xp) => `পরের লেভেলে ${bnDigits(xp)} XP বাকি`, winRate: (p,w,l) => `${bnDigits(p)}% শেষ · ${bnDigits(w)} ডান · ${bnDigits(l)} হাল ছাড়া/ফেইল`, videoTooBig: "ভিডিও বড় বেশি (সর্বোচ্চ ~৪৫০KB)। ছোট ক্লিপ দে, না হলে লেখা প্রুফে ভিডিও লিংক দে।", proofTooBig: "প্রুফটা বড় বেশি — ছোট ছবি বা ছোট ক্লিপ দে।", proofLocked: "এই ব্রাউজারে প্রুফ খুলবে না — যে ফোন আর ব্রাউজার থেকে পাঠাইছিস সেখান থেকে অ্যাপ্রুভ কর, নাইলে প্রুফ হারিয়ে যাবে।", proofHint: "সর্বোচ্চ ৪টা ছবি, বা একটা ছোট ভিডিও", takePhoto: "📷 ছবি তোল", xpHow: "জিতলে: কঠিন × ১০ + হার্ট × ৫ XP · হাল ছাড়লে: −কঠিন × ৫ XP, স্ট্রিক শেষ",
     levelProgress: "লেভেলের অগ্রগতি", proofLabel: "প্রুফ", sendReaction: "রিঅ্যাকশন পাঠা", youSent: "তুই পাঠাইছিস:", approveKeyFail: "Approve হয় নাই: যে ব্রাউজার থেকে পাঠাইছিস সেখান থেকে Tracking খোল।", approveNetFail: "Approve হয় নাই: নেটের সমস্যা। আবার চাপ দে।", recentForm: "শেষ ১০ মিশন (সবুজ = ডান, লাল = হাল ছাড়া)",
     completionRate: "সফলতার হার", xpWin: (x) => `জিতলে পাবি +${bnDigits(x)} XP`, recordVideo: "🎥 ভিডিও কর", fromGallery: "🖼 গ্যালারি",
     approvedText: (m) => `অ্যাপ্রুভ হইছে! ${m.from} প্রুফ মেনে নিছে। রিওয়ার্ড: ${m.reward}`,
@@ -420,7 +420,7 @@ function startTracking(id) {
     $("trackStatus").textContent =
       record.status === "sent" && record.seenAt ? t("statusSeen") : statusText(record.status);
     // encrypted proof: only this device holds the private key
-    if (record.proof?.startsWith("enc:") && !record.decrypted) {
+    if (isEncProof(record.proof) && !record.decrypted) {
       try {
         const priv = JSON.parse(localStorage.getItem("stm-history") || "[]")
           .find((x) => x.id === record.id)?.senderPriv;
@@ -436,7 +436,7 @@ function startTracking(id) {
       } catch { /* wrong device, proof stays locked */ }
     }
     // cloud proof is deleted after approval, fall back to the local copy
-    let proof = record.proof?.startsWith("enc:") ? "" : (record.proof || "");
+    let proof = isEncProof(record.proof) ? "" : (record.proof || "");
     if (!proof) {
       try {
         proof = JSON.parse(localStorage.getItem("stm-history") || "[]")
@@ -705,10 +705,35 @@ function initCreator() {
     if (!currentLive || senderBusy) return;
     senderBusy = true;
     $("approveBtn").disabled = true;
+    // approving deletes the cloud proof, so an encrypted one has to be
+    // opened (and saved below) first; a fast tap before the tracking
+    // decrypt lands, or the wrong browser, must not destroy it unseen
+    if (isEncProof(currentLive.proof) && !currentLive.decrypted) {
+      try {
+        const priv = JSON.parse(localStorage.getItem("stm-history") || "[]")
+          .find((x) => x.id === currentLive.id)?.senderPriv;
+        if (!priv) throw new Error("no private key here");
+        const encId = currentLive.id, encProof = currentLive.proof;
+        const plain = await decryptProof(priv, encProof);
+        // a resubmit landing mid-decrypt is a different proof: do not
+        // approve (and delete) that one unseen, tap again instead
+        if (currentLive.id !== encId
+            || (currentLive.proof !== encProof && !currentLive.decrypted)) {
+          throw new Error("proof changed mid-decrypt");
+        }
+        currentLive = { ...currentLive, proof: plain.proof || "",
+          proofText: plain.proofText || "", decrypted: true };
+      } catch {
+        senderBusy = false;
+        $("approveBtn").disabled = false;
+        toast(t("proofLocked"));
+        return;
+      }
+    }
     try {
       const hist = JSON.parse(localStorage.getItem("stm-history") || "[]");
       const item = hist.find((x) => x.id === currentLive.id);
-      if (item && !currentLive.proof?.startsWith("enc:")) {
+      if (item && !isEncProof(currentLive.proof)) {
         item.proof = currentLive.proof || "";
         item.proofText = currentLive.proofText || "";
         try { localStorage.setItem("stm-history", JSON.stringify(hist)); }
@@ -918,10 +943,20 @@ async function encryptProof(senderPub, payload) {
   const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, aes,
     new TextEncoder().encode(JSON.stringify(payload)));
   const epk = await crypto.subtle.exportKey("jwk", eph.publicKey);
-  return "enc:" + btoa(JSON.stringify({ epk, iv: b64(iv), data: b64(data) }));
+  // one base64 layer only: wrapping the json in btoa again made a
+  // near-limit video proof grow past the 950k rules cap, so the
+  // upload was rejected and the receiver waited forever
+  return "enc2:" + JSON.stringify({ epk, iv: b64(iv), data: b64(data) });
+}
+function isEncProof(proof) {
+  return typeof proof === "string"
+    && (proof.startsWith("enc:") || proof.startsWith("enc2:"));
 }
 async function decryptProof(senderPriv, packed) {
-  const { epk, iv, data } = JSON.parse(atob(packed.slice(4)));
+  // enc: is the old double-base64 wrap, still readable for proofs
+  // submitted before enc2:
+  const { epk, iv, data } = packed.startsWith("enc2:")
+    ? JSON.parse(packed.slice(5)) : JSON.parse(atob(packed.slice(4)));
   const priv = await crypto.subtle.importKey("jwk", JSON.parse(senderPriv),
     { name: "ECDH", namedCurve: "P-256" }, false, ["deriveKey"]);
   const pub = await crypto.subtle.importKey("jwk", epk,
@@ -1203,16 +1238,33 @@ function initReceiver(m, liveId = null, liveRecord = null) {
     if (liveId && pt !== "none") {
       submitting = true; // encrypting takes a moment, block double taps
       clearInterval(tick);
+      const prev = state;
       save({ status: "pending", startedAt: state?.startedAt, proof: proofData });
-      let outProof = proofData, outText = proofText;
-      if (liveRecord?.senderPub) {
-        try {
+      try {
+        let outProof = proofData, outText = proofText;
+        if (liveRecord?.senderPub) {
+          // never fall back to plain proof: sender-only reading is the
+          // promise, so a failed encrypt means retry, not a leak
           outProof = await encryptProof(liveRecord.senderPub,
             { proof: proofData, proofText });
           outText = "";
-        } catch { /* fall back to plain */ }
+        }
+        if (outProof.length > 940000) { // rules cap proof at 950000
+          toast(t("proofTooBig"));
+          throw new Error("proof too big");
+        }
+        await updateLive(liveId,
+          { status: "pending", proof: outProof, proofText: outText });
+      } catch (err) {
+        // upload did not land: back to the running form with the proof
+        // kept, instead of a waiting screen the sender never sees
+        submitting = false;
+        save({ status: "running", deadline: prev?.deadline,
+          startedAt: prev?.startedAt, proof: proofData });
+        if (err?.message !== "proof too big") toast(t("actionFailed"));
+        runTimer();
+        return;
       }
-      syncLive({ status: "pending", proof: outProof, proofText: outText });
       submitting = false;
       showWaiting();
       ping();
