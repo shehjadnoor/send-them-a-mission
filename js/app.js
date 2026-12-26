@@ -1,6 +1,6 @@
-import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm } from "./mission.js?v=57";
+import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm } from "./mission.js?v=58";
 
-import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile, sha256Hex, newSenderKey } from "./live.js?v=57";
+import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile, sha256Hex, newSenderKey } from "./live.js?v=58";
 const $ = (id) => document.getElementById(id);
 // escape user text before it goes into innerHTML
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g,
@@ -346,7 +346,7 @@ async function liveMissionLink(m) {
 }
 function statusText(status) {
   return {
-    sent: t("statusSent"), accepted: t("statusAccepted"),
+    sent: t("statusSent"), accepted: t("statusAccepted"), running: t("statusAccepted"),
     complete: t("statusComplete"), failed: t("statusFailed"),
     declined: t("statusDeclined"), pending: t("statusPending"),
     cancelled: t("statusCancelled"), expired: t("statusExpired"),
@@ -1110,10 +1110,13 @@ function initReceiver(m, liveId = null, liveRecord = null) {
   }
   function finish(done, text, celebrate = true, liveStatus = null, replay = false) {
     clearInterval(tick);
+    // declined/cancelled is not giving up: no XP loss, no gave-up trophy
+    const logStatus = done ? "complete"
+      : ["declined", "cancelled"].includes(liveStatus) ? liveStatus : "failed";
     // reopened a finished link, just show the stamp
-    save({ status: done ? "complete" : "failed", at: Date.now(), startedAt: state?.startedAt });
+    save({ status: logStatus, at: Date.now(), startedAt: state?.startedAt });
     logReceived({ id: liveId || key, title: m.title, from: m.from,
-      status: done ? "complete" : "failed", difficulty: m.difficulty,
+      status: logStatus, difficulty: m.difficulty,
       hearts: m.hearts, proof: proofData.startsWith("data:") ? proofData : "", at: Date.now() });
     // rules require empty proof on decline, so never send a picked photo with it
     if (!replay) syncLive({ status: liveStatus || (done ? "complete" : "failed"),
@@ -1160,7 +1163,9 @@ function initReceiver(m, liveId = null, liveRecord = null) {
   }
   function showExpired() {
     clearInterval(tick);
-    save({ status: "failed", at: Date.now(), startedAt: state?.startedAt });
+    // never accepted, so not a loss either; "failed" here made the
+    // next reopen log a gave-up entry with an XP penalty
+    save({ status: "expired", at: Date.now(), startedAt: state?.startedAt });
     show("recvDone");
     $("resubmitBtn").hidden = true;
     $("punishBox").hidden = !m.punish;
@@ -1315,6 +1320,9 @@ function initReceiver(m, liveId = null, liveRecord = null) {
   else if (state?.status === "running") finish(false, t("timeoutText", m), false);
   else if (state?.status === "complete") finish(true, t("doneText", m), false, null, true);
   else if (state?.status === "failed") finish(false, t("endedText", m), false, null, true);
+  else if (state?.status === "declined") finish(false, t("declineText", m), false, "declined", true);
+  else if (state?.status === "cancelled") finish(false, t("statusCancelled"), false, "cancelled", true);
+  else if (state?.status === "expired") showExpired();
   else if (state?.status === "pending") showWaiting();
   else show("recvActions");
 }
@@ -1592,6 +1600,8 @@ function receivedLog() {
 }
 function logReceived(entry) {
   try {
+    const old = receivedLog().find((x) => x.id === entry.id);
+    if (!entry.proof && old?.proof) entry = { ...entry, proof: old.proof };
     const list = receivedLog().filter((x) => x.id !== entry.id);
     list.unshift(entry);
     localStorage.setItem("stm-received", JSON.stringify(list.slice(0, 50)));
@@ -1650,7 +1660,7 @@ function renderHof() {
   $("hofName").textContent = p?.name || "—";
   $("hofAvatar").innerHTML = p?.photo ? `<img src="${esc(p.photo)}">` : esc(p?.avatar || "👤");
   $("hofStats").textContent = lang === "bn"
-    ? `লেভেল ${level} · ${xp} XP · স্ট্রিক ${streak} দিন · পাঠানো ${sent.length} · পাওয়া ${received.length} · ডান ${wins.length} · ছেড়ে দিছে ${losses.length}`
+    ? `লেভেল ${bnDigits(level)} · ${bnDigits(xp)} XP · স্ট্রিক ${bnDigits(streak)} দিন · পাঠানো ${bnDigits(sent.length)} · পাওয়া ${bnDigits(received.length)} · ডান ${bnDigits(wins.length)} · ছেড়ে দিছে ${bnDigits(losses.length)}`
     : `Level ${level} · ${xp} XP · ${streak}-day streak · Sent ${sent.length} · Received ${received.length} · Done ${wins.length} · Gave up ${losses.length}`;
   $("levelFill").style.width = `${xp % 100}%`;
   $("levelText").textContent = t("levelNext", 100 - (xp % 100));
@@ -1682,7 +1692,7 @@ function renderHof() {
     });
   } else if (hofTab === "received") {
     list.innerHTML = received.length
-      ? received.map((x) => `<div class="hof-item"><strong>${esc(x.title)}</strong><span>${esc(x.from)} · ${esc(x.status)}</span></div>`).join("")
+      ? received.map((x) => `<div class="hof-item"><strong>${esc(x.title)}</strong><span>${esc(x.from)} · ${esc(statusText(x.status))}</span></div>`).join("")
       : `<p class="hint">${t("hofEmpty")}</p>`;
   } else {
     const badges = [

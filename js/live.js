@@ -1,5 +1,5 @@
 // live sync over firestore REST, demo mode without config
-import { FIREBASE_CONFIG } from "./firebase-config.js?v=57";
+import { FIREBASE_CONFIG } from "./firebase-config.js?v=58";
 
 export const liveMode = FIREBASE_CONFIG?.apiKey ? "firebase" : "demo";
 
