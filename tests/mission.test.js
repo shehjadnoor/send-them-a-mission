@@ -75,3 +75,29 @@ test("bangla time uses bangla digits and words", () => {
   assert.equal(formatMinutes(90, "bn"), "১ ঘণ্টা ৩০ মিনিট");
   assert.equal(formatMinutes(15, "bn"), "১৫ মিনিট");
 });
+
+test("cleanMission rounds hearts/level and rejects bad pins/daily", () => {
+  const m = cleanMission({ hearts: 2.5, level: 1.5, lat: 9999, lng: -9999, daily: "not-a-date" });
+  assert.equal(m.hearts, 3);
+  assert.equal(m.level, 2);
+  assert.equal(m.lat, null);
+  assert.equal(m.lng, null);
+  assert.equal(m.daily, "");
+  assert.equal(cleanMission({ daily: "2026-12-27" }).daily, "2026-12-27");
+  assert.equal(cleanMission({ lat: 23.8, lng: 90.4 }).lat, 23.8);
+});
+
+test("daily dare key is the local date", async () => {
+  const { dailyPreset } = await import("../js/mission.js");
+  assert.equal(dailyPreset(new Date(2026, 11, 27, 0, 30)).key, "2026-12-27");
+  assert.equal(dailyPreset(new Date(2026, 11, 27, 23, 30)).key, "2026-12-27");
+});
+
+test("bangla presets have no latin digits or english leftovers", () => {
+  for (const p of PRESETS) {
+    for (const k of ["titleBn", "detailsBn", "placeBn", "rewardBn"]) {
+      assert.ok(!/[0-9]/.test(p[k]), `${p.title} ${k} has latin digit`);
+      assert.ok(!/\b(MVP|x2)\b/.test(p[k]), `${p.title} ${k} has english leftover`);
+    }
+  }
+});

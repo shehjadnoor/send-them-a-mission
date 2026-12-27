@@ -1,5 +1,5 @@
 // live sync over firestore REST, demo mode without config
-import { FIREBASE_CONFIG } from "./firebase-config.js?v=58";
+import { FIREBASE_CONFIG } from "./firebase-config.js?v=60";
 
 export const liveMode = FIREBASE_CONFIG?.apiKey ? "firebase" : "demo";
 
@@ -30,10 +30,17 @@ const encFields = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k
 const decFields = (f) => Object.fromEntries(Object.entries(f || {}).map(([k, v]) => [k, dec(v)]));
 
 async function fsFetch(path, options = {}) {
-  const res = await fetch(`${BASE}${path}`, {
-    ...options,
-    headers: { "Content-Type": "application/json" },
-  });
+  // a hung request must not leave buttons stuck forever
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 15000);
+  let res;
+  try {
+    res = await fetch(`${BASE}${path}`, {
+      ...options,
+      signal: ctl.signal,
+      headers: { "Content-Type": "application/json" },
+    });
+  } finally { clearTimeout(timer); }
   if (!res.ok) throw new Error(`firestore ${res.status}`);
   return res.json();
 }
@@ -71,7 +78,7 @@ export async function createLiveMission(mission) {
   const record = { id, mission, status: "sent", createdAt: Date.now(), deadline: null,
     proof: "", reactions: [], senderHash: await sha256Hex(senderKey), senderPub };
   if (liveMode === "firebase") {
-    await fsFetch(`/missions?documentId=${id}`, {
+    await fsFetch(`/missions?documentId=${encodeURIComponent(id)}`, {
       method: "POST",
       body: JSON.stringify({ fields: encFields(record) }),
     });
@@ -86,7 +93,7 @@ export async function createLiveMission(mission) {
 export async function updateLive(id, patch) {
   if (liveMode === "firebase") {
     const mask = Object.keys(patch).map((k) => `updateMask.fieldPaths=${k}`).join("&");
-    await fsFetch(`/missions/${id}?${mask}`, {
+    await fsFetch(`/missions/${encodeURIComponent(id)}?${mask}`, {
       method: "PATCH",
       body: JSON.stringify({ fields: encFields(patch) }),
     });
@@ -103,7 +110,7 @@ export async function updateLive(id, patch) {
 export async function getLive(id) {
   if (liveMode === "firebase") {
     try {
-      const doc = await fsFetch(`/missions/${id}`);
+      const doc = await fsFetch(`/missions/${encodeURIComponent(id)}`);
       return decFields(doc.fields);
     } catch {
       return null;
@@ -120,6 +127,7 @@ export function subscribeLive(id, onChange) {
     let seq = 0;
     let delivered = 0;
     const poll = async () => {
+      if (document.hidden) return;
       const mine = ++seq;
       const record = await getLive(id);
       if (record && !stopped && mine > delivered) {
@@ -153,8 +161,8 @@ export function subscribeLive(id, onChange) {
 // counters
 const countersKey = "stm-counters";
 function localCounters() {
-  try { return JSON.parse(localStorage.getItem(countersKey)) || { sent: 0, completed: 0 }; }
-  catch { return { sent: 0, completed: 0 }; }
+  try { return { sent: 0, completed: 0, opened: 0, accepted: 0, ...JSON.parse(localStorage.getItem(countersKey)) }; }
+  catch { return { sent: 0, completed: 0, opened: 0, accepted: 0 }; }
 }
 export async function bumpCounter(kind) {
   if (liveMode === "firebase") {
@@ -182,6 +190,7 @@ export function subscribeCounters(onChange) {
   if (liveMode === "firebase") {
     let stopped = false;
     const poll = async () => {
+      if (document.hidden) return;
       try {
         const doc = await fsFetch("/counters/global");
         const d = decFields(doc.fields);
@@ -210,7 +219,7 @@ export function subscribeCounters(onChange) {
 // cloud profile snapshot under a recovery code
 export async function saveCloudProfile(code, data) {
   if (liveMode !== "firebase") throw new Error("demo");
-  await fsFetch(`/profiles/${code}?updateMask.fieldPaths=data&updateMask.fieldPaths=updatedAt`, {
+  await fsFetch(`/profiles/${encodeURIComponent(code)}?updateMask.fieldPaths=data&updateMask.fieldPaths=updatedAt`, {
     method: "PATCH",
     body: JSON.stringify({ fields: encFields({ data: JSON.stringify(data), updatedAt: Date.now() }) }),
   });
@@ -218,7 +227,7 @@ export async function saveCloudProfile(code, data) {
 export async function loadCloudProfile(code) {
   if (liveMode !== "firebase") return null;
   try {
-    const doc = await fsFetch(`/profiles/${code}`);
+    const doc = await fsFetch(`/profiles/${encodeURIComponent(code)}`);
     const fields = decFields(doc.fields);
     return fields.data ? JSON.parse(fields.data) : null;
   } catch {

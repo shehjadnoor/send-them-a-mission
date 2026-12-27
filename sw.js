@@ -1,6 +1,6 @@
 // app shell cache
-const CACHE = "mission-v58";
-const FILES = ["./", "index.html", "style.css?v=58", "js/app.js?v=58", "js/mission.js?v=58", "favicon.svg", "manifest.webmanifest", "js/live.js?v=58", "js/firebase-config.js?v=58"];
+const CACHE = "mission-v60";
+const FILES = ["./", "index.html", "style.css?v=60", "js/app.js?v=60", "js/mission.js?v=60", "favicon.svg", "manifest.webmanifest", "js/live.js?v=60", "js/firebase-config.js?v=60"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
@@ -9,10 +9,15 @@ self.addEventListener("activate", (e) => {
 });
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
+  // never cache firestore or other sites: mission and profile data
+  // must not sit in cache storage or come back stale offline
+  if (new URL(e.request.url).origin !== self.location.origin) return;
   e.respondWith(
     fetch(e.request).then((res) => {
-      const copy = res.clone();
-      caches.open(CACHE).then((c) => c.put(e.request, copy));
+      if (res.ok) {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put(e.request, copy));
+      }
       return res;
     }).catch(() => caches.match(e.request, { ignoreSearch: true }))
   );

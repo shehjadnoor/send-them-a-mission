@@ -359,3 +359,42 @@ body > header, body > .stats, body > .tabs, body > main, body > .star-box, body 
 .clear-wrap { position: relative !important; }
 .clear-x { position: absolute !important; aspect-ratio: 1; max-height: 26px; }
 .clear-x { min-height: 26px !important; height: 26px !important; }
+
+/* audit cleanups */
+button:focus-visible, a:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+::placeholder { color: var(--muted); opacity: 1; }
+.modal { z-index: 70; }
+.modal hr { border: 0; border-top: 1px solid var(--line); margin: 16px 0; }
+input[type="file"]::file-selector-button { background: #0a1220; color: var(--green); border: 1px solid var(--line); border-radius: 9px; padding: 8px 12px; margin-right: 10px; font: inherit; cursor: pointer; }
+.ghost { border-color: rgba(147,167,196,.45); }
+.presets { scrollbar-color: var(--line) transparent; }
+.presets::-webkit-scrollbar { width: 6px; }
+.presets::-webkit-scrollbar-thumb { background: var(--line); border-radius: 999px; }
+.level-bar { background: #1a2740; }
+.hof-btn { display: block; width: 100%; text-align: left; color: var(--text); font: inherit; }
+#profileBtn { max-width: 190px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.check input { width: 24px; height: 24px; }
+.star-box a { padding: 11px 16px; }
+.clear-x::after { content: ""; position: absolute; inset: -8px; }
+body.receiver-mode .stats { display: none; }
+@media (min-width: 641px) {
+  .tabs { padding: 0; }
+  #hof { padding: 18px 0; }
+  .layout .panel:last-child { position: sticky; top: 18px; }
+  #trackView .panel { max-width: 720px; margin-inline: auto; }
+}
+@media (max-width: 640px) {
+  .presets button, .filters button { min-height: 44px; }
+  #presetFilters { display: grid; grid-template-columns: repeat(3, 1fr); }
+  #hofFilters { display: grid; grid-template-columns: repeat(4, 1fr); }
+  #presetFilters button, #hofFilters button { padding: 7px 2px; }
+  .head-actions #profileBtn { flex: none; }
+  #profileModal .row2 { grid-template-columns: 1fr 1fr; }
+  .meta-grid div { padding: 8px 10px; }
+  main { padding-bottom: 28px; }
+  /* send action stays reachable on the long create form */
+  #copyBtn { position: sticky; bottom: 92px; z-index: 5; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
