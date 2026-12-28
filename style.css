@@ -398,3 +398,21 @@ body.receiver-mode .stats { display: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* mobile layout fixes: long words, edge alignment, bottom nav clearance */
+.layout > *, .panel { min-width: 0; }
+.card h3, .briefing h2, .details, .fromto, #trackTitle, #trackMeta,
+.hof-item, .proof-text, .participant, #historyList button,
+.daily strong, .stamp, .track-status { overflow-wrap: anywhere; }
+.daily { margin-bottom: 14px; }
+.modal-card { max-height: 90dvh; }
+@media (max-width: 640px) {
+  body { padding-bottom: calc(106px + env(safe-area-inset-bottom)); }
+  .tabs { bottom: calc(10px + env(safe-area-inset-bottom)); }
+  #toast { bottom: calc(112px + env(safe-area-inset-bottom)); }
+  #copyBtn { bottom: calc(106px + env(safe-area-inset-bottom)); }
+  .top { padding-left: 12px; padding-right: 12px; }
+  .stats { padding: 0; }
+  #hof { padding: 0; }
+  footer, .star-box { padding-left: 12px; padding-right: 12px; }
+}
