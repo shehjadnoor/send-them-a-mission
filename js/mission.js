@@ -93,6 +93,14 @@ export function cleanMission(raw = {}) {
   };
 }
 
+// firestore rules cap list sizes but cannot type-check elements, and
+// anyone with a link can write junk types through the api, so cloud
+// lists are never trusted as-is
+export const strList = (v) =>
+  Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+export const partList = (v) =>
+  Array.isArray(v) ? v.filter((p) => p && typeof p === "object") : [];
+
 // url-safe base64 of utf8 json, works in browser and node
 export function encodeMission(mission) {
   const json = JSON.stringify(cleanMission(mission));

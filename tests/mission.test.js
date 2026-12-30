@@ -101,3 +101,12 @@ test("bangla presets have no latin digits or english leftovers", () => {
     }
   }
 });
+
+test("cloud list guards drop junk types a link holder can write", async () => {
+  const { strList, partList } = await import("../js/mission.js");
+  assert.deepEqual(strList("x"), []);
+  assert.deepEqual(strList(["🔥", null, 5, "👏"]), ["🔥", "👏"]);
+  assert.deepEqual(strList(null), []);
+  assert.deepEqual(partList([null, "x", { name: "A" }]), [{ name: "A" }]);
+  assert.deepEqual(partList({ name: "A" }), []);
+});

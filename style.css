@@ -160,7 +160,7 @@ label { color: #aebdd2; }
 .stats strong { display: block; font-size: 22px; line-height: 1.15; color: var(--green); font-variant-numeric: tabular-nums; }
 .stats span { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
 html[lang="bn"] .stats span { text-transform: none; letter-spacing: 0; font-size: 13px; }
-.presets { scrollbar-width: thin; mask-image: linear-gradient(#000 88%, transparent); }
+.presets { scrollbar-width: thin; -webkit-mask-image: linear-gradient(#000 88%, transparent); mask-image: linear-gradient(#000 88%, transparent); }
 @media (max-width: 560px) {
   header.top { flex-wrap: wrap; }
   h1 { font-size: 26px; }
@@ -281,7 +281,7 @@ html[lang="bn"] .stats span { text-transform: none; letter-spacing: 0; font-size
   .tabs {
     position: fixed; left: 10px; right: 10px; bottom: 10px; z-index: 50;
     margin: 0; padding: 6px; border-radius: 20px;
-    background: rgba(10, 18, 32, .92); backdrop-filter: blur(14px);
+    background: rgba(10, 18, 32, .92); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
     border: 1px solid var(--line);
     box-shadow: 0 14px 40px rgba(0,0,0,.55);
   }
@@ -415,4 +415,30 @@ body.receiver-mode .stats { display: none; }
   .stats { padding: 0; }
   #hof { padding: 0; }
   footer, .star-box { padding-left: 12px; padding-right: 12px; }
+}
+
+/* iphone safari: safe-area insets only count with viewport-fit=cover,
+   so pad the notch/home-indicator sides too, not just the bottom nav */
+.top { padding-top: calc(22px + env(safe-area-inset-top)); }
+.top, main, footer, .daily {
+  padding-left: max(18px, env(safe-area-inset-left));
+  padding-right: max(18px, env(safe-area-inset-right));
+}
+.modal {
+  padding: calc(18px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right))
+    calc(18px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left));
+}
+input[type="file"]::-webkit-file-upload-button {
+  background: #0a1220; color: var(--green); border: 1px solid var(--line);
+  border-radius: 9px; padding: 8px 12px; margin-right: 10px; font: inherit;
+}
+@media (max-width: 640px) {
+  .top, main, footer, .star-box {
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+  }
+  .tabs {
+    left: calc(10px + env(safe-area-inset-left));
+    right: calc(10px + env(safe-area-inset-right));
+  }
 }

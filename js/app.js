@@ -1,6 +1,6 @@
-import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm } from "./mission.js?v=61";
+import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm, strList, partList } from "./mission.js?v=63";
 
-import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile, sha256Hex, newSenderKey } from "./live.js?v=61";
+import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile, sha256Hex, newSenderKey } from "./live.js?v=63";
 const $ = (id) => document.getElementById(id);
 // escape user text before it goes into innerHTML
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g,
@@ -468,7 +468,7 @@ function startTracking(id) {
     $("validateBox").hidden = record.status !== "pending";
     $("approveBtn").disabled = senderBusy;
     $("tabTrack").textContent = t("tabTrack") + (record.status === "pending" ? " ●" : "");
-    let proofText = record.proofText || "";
+    let proofText = typeof record.proofText === "string" ? record.proofText : "";
     if (!proofText) {
       try {
         proofText = JSON.parse(localStorage.getItem("stm-history") || "[]")
@@ -479,8 +479,9 @@ function startTracking(id) {
     $("trackTitle").textContent = `${record.mission.title} → ${record.mission.to}`;
     $("trackMeta").textContent = [record.mission.details, record.mission.reward]
       .filter(Boolean).join(" · ");
-    $("sentReactions").textContent = record.reactions?.length
-      ? `${t("youSent")} ${record.reactions.join(" ")}` : "";
+    const reactions = strList(record.reactions);
+    $("sentReactions").textContent = reactions.length
+      ? `${t("youSent")} ${reactions.join(" ")}` : "";
     $("trackProofText").hidden = !proofText;
     $("cancelBtn").hidden = ["complete", "failed", "declined", "cancelled", "expired"].includes(record.status);
     $("revengeBtn").hidden = !["failed", "declined"].includes(record.status);
@@ -508,7 +509,8 @@ function startTracking(id) {
       } catch { /* wrong device, proof stays locked */ }
     }
     if ($("trackNote")) {
-      const note = record.note === "punishment accepted" ? t("punishDone") : (record.note || "");
+      const note = record.note === "punishment accepted" ? t("punishDone")
+        : (typeof record.note === "string" ? record.note : "");
       $("trackNote").textContent = note ? `${t("trackNote")}: ${note}` : "";
       $("trackNote").hidden = !note;
     }
@@ -531,7 +533,7 @@ function startTracking(id) {
     } else {
       $("trackProof").hidden = true; $("trackProofVideo").hidden = true;
     }
-    const parts = record.participants || [];
+    const parts = partList(record.participants);
     $("trackParticipants").innerHTML = parts.map((p) =>
       `<p class="participant">${esc(p.doneAt ? t("winner", p.name) : t("joined", p.name))}</p>`).join("");
     clearInterval(trackTick);
@@ -555,9 +557,18 @@ async function copyText(text, okText) {
   } catch {
     const ta = document.createElement("textarea");
     ta.value = text;
-    ta.style.position = "fixed"; ta.style.opacity = "0";
+    // iphone safari: select() alone selects nothing, and a small
+    // font makes the page zoom in and stay zoomed
+    ta.style.position = "fixed"; ta.style.top = "0"; ta.style.opacity = "0";
+    ta.style.fontSize = "16px";
     document.body.appendChild(ta);
-    ta.select();
+    ta.contentEditable = "true";
+    ta.readOnly = false;
+    const range = document.createRange();
+    range.selectNodeContents(ta);
+    const sel = window.getSelection();
+    sel.removeAllRanges(); sel.addRange(range);
+    ta.setSelectionRange(0, text.length);
     let ok = false;
     try { ok = document.execCommand("copy"); } catch { /* ignore */ }
     ta.remove();
@@ -661,7 +672,7 @@ function initCreator() {
     b.onclick = () => {
       if (!currentLive) return;
       const id = currentLive.id;
-      const reactions = [...(currentLive.reactions || []), b.dataset.react].slice(-30);
+      const reactions = [...strList(currentLive.reactions), b.dataset.react].slice(-30);
       currentLive = { ...currentLive, reactions };
       reactQueue = reactQueue.then(async () => {
         try {
@@ -943,6 +954,33 @@ function initCreator() {
 }
 
 /* share card image */
+function saveCard(cv, name) {
+  const url = cv.toDataURL("image/png");
+  const download = () => {
+    const a = document.createElement("a");
+    a.download = name;
+    a.href = url;
+    a.click();
+    toast(t("cardDownloaded"));
+  };
+  // iphone in-app browsers (messenger etc) ignore download links,
+  // the share sheet can still save the image
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) && navigator.canShare) {
+    try {
+      const bin = atob(url.split(",")[1]);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const file = new File([bytes], name, { type: "image/png" });
+      if (navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file] }).catch((err) => {
+          if (err?.name !== "AbortError") download();
+        });
+        return;
+      }
+    } catch { /* fall through to download */ }
+  }
+  download();
+}
 function downloadCard(m) {
   const cv = document.createElement("canvas");
   cv.width = 1080; cv.height = 1350;
@@ -989,11 +1027,7 @@ function downloadCard(m) {
   ctx.fillStyle = "#3dff88"; ctx.font = "800 38px 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif";
   ctx.fillText(t("acceptDare"), 80, 1290);
 
-  const a = document.createElement("a");
-  a.download = "mission-card.png";
-  a.href = cv.toDataURL("image/png");
-  a.click();
-  toast(t("cardDownloaded"));
+  saveCard(cv, "mission-card.png");
 }
 
 function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
@@ -1112,8 +1146,9 @@ function initReceiver(m, liveId = null, liveRecord = null) {
     subscribeLive(liveId, (record) => {
       liveRecord = record;
       retryPending();
-      const count = (record.reactions || []).length;
-      $("recvReactions").textContent = (record.reactions || []).join(" ");
+      const reactions = strList(record.reactions);
+      const count = reactions.length;
+      $("recvReactions").textContent = reactions.join(" ");
       if (lastReactions >= 0 && count > lastReactions) {
         ping();
         $("recvReactions").classList.remove("pop");
@@ -1125,7 +1160,8 @@ function initReceiver(m, liveId = null, liveRecord = null) {
       // resubmitting it would encrypt the ciphertext and the sender
       // would decrypt to gibberish. own plain copy wins, plain legacy ok
       if (!proofData && state?.proof) proofData = state.proof;
-      if (!proofData && record.proof?.startsWith("data:")) proofData = record.proof;
+      if (!proofData && typeof record.proof === "string"
+          && record.proof.startsWith("data:")) proofData = record.proof;
       if (record.status === lastStatus) return;
       const prev = lastStatus;
       lastStatus = record.status;
@@ -1271,7 +1307,7 @@ function initReceiver(m, liveId = null, liveRecord = null) {
     if (done && m.group && liveId && (!replay || wonNow)) {
       getLive(liveId).then((record) => {
         if (!record) return;
-        const parts = (record.participants || []).map((p) =>
+        const parts = partList(record.participants).map((p) =>
           p.name === m.to ? { ...p, doneAt: Date.now() } : p);
         if (!parts.some((p) => p.name === m.to)) parts.push({ name: m.to, doneAt: Date.now() });
         updateLive(liveId, { participants: parts }).catch(() => {});
@@ -1352,7 +1388,7 @@ function initReceiver(m, liveId = null, liveRecord = null) {
     if (m.group && liveId) {
       getLive(liveId).then((record) => {
         if (!record) return;
-        const parts = record.participants || [];
+        const parts = partList(record.participants);
         if (!parts.some((p) => p.name === m.to)) {
           updateLive(liveId, { participants: [...parts, { name: m.to, at: Date.now() }] }).catch(() => {});
         }
@@ -1389,14 +1425,14 @@ function initReceiver(m, liveId = null, liveRecord = null) {
       const prev = state;
       save({ status: "pending", startedAt: state?.startedAt, proof: proofData, proofText });
       try {
-        let outProof = proofData, outText = proofText;
-        if (liveRecord?.senderPub) {
-          // never fall back to plain proof: sender-only reading is the
-          // promise, so a failed encrypt means retry, not a leak
-          outProof = await encryptProof(liveRecord.senderPub,
-            { proof: proofData, proofText });
-          outText = "";
-        }
+        // never fall back to plain proof: sender-only reading is the
+        // promise, so a failed encrypt means retry, not a leak. a
+        // mission made through the api without a sender public key
+        // would otherwise collect proof any link holder can read
+        if (!liveRecord?.senderPub) throw new Error("no sender key");
+        const outProof = await encryptProof(liveRecord.senderPub,
+          { proof: proofData, proofText });
+        const outText = "";
         if (outProof.length > 940000) { // rules cap proof at 950000
           toast(t("proofTooBig"));
           throw new Error("proof too big");
@@ -1521,11 +1557,7 @@ function downloadResultCard(m, done, proof, elapsedText = "") {
       ctx.fillStyle = "#c9d9f2"; ctx.font = font(700, 40);
       ctx.fillText(elapsedText, 620, 1272);
     }
-    const a = document.createElement("a");
-    a.download = "mission-result.png";
-    a.href = cv.toDataURL("image/png");
-    a.click();
-    toast(t("cardDownloaded"));
+    saveCard(cv, "mission-result.png");
   };
   if (proof && proof.startsWith("data:image")) {
     const img = new Image();
@@ -1735,27 +1767,47 @@ function initProfile() {
 
 /* sound + buzz */
 let lastPingAt = 0;
+function pingCtx() {
+  return ping.ctx || (ping.ctx = new (window.AudioContext || window.webkitAudioContext)());
+}
+// iphone only lets sound start inside a tap, but win/reaction pings
+// arrive from polling, so unlock silently on the first tap
+const unlockPing = () => {
+  try { const ctx = pingCtx(); if (ctx.state !== "running") ctx.resume(); } catch { /* ignore */ }
+};
+document.addEventListener("pointerdown", unlockPing, { passive: true });
+document.addEventListener("touchend", unlockPing, { passive: true });
 function ping(kind = "pop") {
   // reaction spam should not become buzz spam
   if (kind === "pop" && Date.now() - lastPingAt < 1500) return;
   lastPingAt = Date.now();
   try { navigator.vibrate?.(kind === "fail" ? [80, 60, 80] : 60); } catch { /* ignore */ }
   try {
-    const ctx = ping.ctx || (ping.ctx = new (window.AudioContext || window.webkitAudioContext)());
-    if (ctx.state === "suspended") ctx.resume();
+    const ctx = pingCtx();
     const notes = kind === "win" ? [523.25, 659.25, 783.99, 1046.5]
       : kind === "fail" ? [392, 311.13]
       : [880, 1174.66];
-    notes.forEach((freq, i) => {
-      const o = ctx.createOscillator(); const g = ctx.createGain();
-      const start = ctx.currentTime + i * (kind === "win" ? 0.13 : 0.09);
-      o.type = "sine"; o.frequency.value = freq;
-      g.gain.setValueAtTime(0, start);
-      g.gain.linearRampToValueAtTime(kind === "win" ? 0.09 : 0.07, start + 0.03);
-      g.gain.exponentialRampToValueAtTime(0.0001, start + 0.45);
-      o.connect(g); g.connect(ctx.destination);
-      o.start(start); o.stop(start + 0.5);
-    });
+    let played = false;
+    const play = () => {
+      if (played) return;
+      played = true;
+      notes.forEach((freq, i) => {
+        const o = ctx.createOscillator(); const g = ctx.createGain();
+        const start = ctx.currentTime + i * (kind === "win" ? 0.13 : 0.09);
+        o.type = "sine"; o.frequency.value = freq;
+        g.gain.setValueAtTime(0, start);
+        g.gain.linearRampToValueAtTime(kind === "win" ? 0.09 : 0.07, start + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0001, start + 0.45);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(start); o.stop(start + 0.5);
+      });
+    };
+    if (ctx.state === "running") play();
+    else {
+      // still locked (no tap yet): try, but never burst out late
+      ctx.resume().then(play).catch(() => { /* ignore */ });
+      setTimeout(() => { played = true; }, 400);
+    }
   } catch { /* ignore */ }
 }
 

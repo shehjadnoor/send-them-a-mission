@@ -28,11 +28,14 @@ service cloud.firestore {
       function only(keys) {
         return changed().hasOnly(keys);
       }
-      // sender-only moves must carry the key matching the stored hash;
-      // missions sent before sender keys existed have no hash to check
+      // sender-only moves must carry the key matching the stored hash,
+      // and the hash must survive the move: deleting it on reject
+      // would open approve/cancel to anyone with the link
       function senderOk() {
-        return !('senderHash' in resource.data)
-          || hashing.sha256(request.resource.data.get('senderKey', '')).toHexString().lower()
+        return request.resource.data.get('senderHash', '') is string
+          && request.resource.data.get('senderHash', '').size() == 64
+          && 'senderHash' in resource.data
+          && hashing.sha256(request.resource.data.get('senderKey', '')).toHexString().lower()
                == resource.data.senderHash.lower();
       }
       // a clock can be set from the mission length, never stretched past it
@@ -54,6 +57,13 @@ service cloud.firestore {
                     && request.resource.data.reactions.size() == 0
                     && request.resource.data.senderHash is string
                     && request.resource.data.senderHash.size() == 64
+                    // proof encryption key is not optional: without it
+                    // a mission made through the api collects plain proof
+                    && request.resource.data.senderPub is string
+                    && request.resource.data.senderPub.size() >= 50
+                    && request.resource.data.senderPub.size() <= 500
+                    && request.resource.data.createdAt is int
+                    && request.resource.data.reactions is list
                     && request.resource.data.mission.keys().hasOnly(
                         ['from', 'to', 'title', 'details', 'place', 'reward',
                          'difficulty', 'minutes', 'category', 'lang', 'nonce',
@@ -61,13 +71,42 @@ service cloud.firestore {
                          'proofType', 'avatar', 'avatarColor', 'punish'])
                     && request.resource.data.mission.title is string
                     && request.resource.data.mission.title.size() <= 60
+                    && request.resource.data.mission.details is string
                     && request.resource.data.mission.details.size() <= 220
+                    && request.resource.data.mission.from is string
                     && request.resource.data.mission.from.size() <= 24
+                    && request.resource.data.mission.to is string
                     && request.resource.data.mission.to.size() <= 24
+                    && request.resource.data.mission.place is string
                     && request.resource.data.mission.place.size() <= 48
+                    && request.resource.data.mission.reward is string
                     && request.resource.data.mission.reward.size() <= 48
+                    && request.resource.data.mission.punish is string
                     && request.resource.data.mission.punish.size() <= 80
+                    && request.resource.data.mission.avatar is string
                     && request.resource.data.mission.avatar.size() <= 8
+                    && request.resource.data.mission.category
+                         in ['friend', 'partner', 'family', 'team']
+                    && request.resource.data.mission.lang in ['en', 'bn']
+                    && request.resource.data.mission.nonce is string
+                    && request.resource.data.mission.nonce.size() <= 12
+                    && request.resource.data.mission.daily is string
+                    && request.resource.data.mission.daily.size() <= 10
+                    && request.resource.data.mission.avatarColor is string
+                    && request.resource.data.mission.avatarColor.size() <= 7
+                    && request.resource.data.mission.hearts >= 1
+                    && request.resource.data.mission.hearts <= 3
+                    && request.resource.data.mission.level >= 1
+                    && request.resource.data.mission.level <= 9
+                    && request.resource.data.mission.group is bool
+                    && (request.resource.data.mission.lat == null
+                        || (request.resource.data.mission.lat is number
+                            && request.resource.data.mission.lat >= -90
+                            && request.resource.data.mission.lat <= 90))
+                    && (request.resource.data.mission.lng == null
+                        || (request.resource.data.mission.lng is number
+                            && request.resource.data.mission.lng >= -180
+                            && request.resource.data.mission.lng <= 180))
                     && request.resource.data.mission.minutes >= 5
                     && request.resource.data.mission.minutes <= 10080
                     && request.resource.data.mission.difficulty >= 1
@@ -78,10 +117,15 @@ service cloud.firestore {
       // every update is one named move with only its own fields, so a
       // receiver cannot jump straight to complete, swap the sender hash,
       // stretch the clock, or rewrite proof outside the pending step
-      allow update: if request.resource.data.get('proofText', '').size() <= 300
+      allow update: if request.resource.data.get('proofText', '') is string
+                    && request.resource.data.get('proofText', '').size() <= 300
+                    && request.resource.data.get('note', '') is string
                     && request.resource.data.get('note', '').size() <= 120
+                    && request.resource.data.get('participants', []) is list
                     && request.resource.data.get('participants', []).size() <= 50
+                    && request.resource.data.reactions is list
                     && request.resource.data.reactions.size() <= 30
+                    && request.resource.data.proof is string
                     && request.resource.data.proof.size() <= 950000
                     && (
                       // one reaction appended, nothing else touched
@@ -110,19 +154,23 @@ service cloud.firestore {
                       || (only(['status', 'deadline'])
                           && resource.data.status == 'sent'
                           && request.resource.data.status == 'accepted'
+                          && request.time.toMillis()
+                               <= resource.data.createdAt + 86400000 + 300000
                           && deadlineOk())
-                      || (only(['status', 'proof'])
+                      || (only(['status', 'proof', 'proofText'])
                           && resource.data.status == 'sent'
                           && request.resource.data.status == 'declined'
                           && request.resource.data.proof == '')
                       || (only(['status', 'proof', 'proofText'])
                           && resource.data.status == 'accepted'
-                          && request.resource.data.status == 'pending')
-                      || (only(['status', 'proof'])
+                          && request.resource.data.status == 'pending'
+                          && request.time.toMillis()
+                               <= resource.data.deadline + 300000)
+                      || (only(['status', 'proof', 'proofText'])
                           && resource.data.status == 'accepted'
                           && request.resource.data.status == 'failed')
                       // no-proof missions finish on trust, as designed
-                      || (only(['status', 'proof'])
+                      || (only(['status', 'proof', 'proofText'])
                           && resource.data.status == 'accepted'
                           && request.resource.data.status == 'complete'
                           && resource.data.mission.get('proofType', 'either') == 'none'
@@ -139,7 +187,7 @@ service cloud.firestore {
                           && request.resource.data.status == 'accepted'
                           && deadlineOk()
                           && senderOk())
-                      || (only(['status', 'senderKey', 'senderHash'])
+                      || (only(['status', 'proof', 'proofText', 'senderKey', 'senderHash'])
                           && resource.data.status in ['sent', 'accepted', 'pending']
                           && request.resource.data.status == 'cancelled'
                           && senderOk())
@@ -153,7 +201,8 @@ service cloud.firestore {
       allow create, update: if code.size() >= 8 && code.size() <= 12
                     && request.resource.data.keys().hasOnly(['data', 'updatedAt'])
                     && request.resource.data.data is string
-                    && request.resource.data.data.size() <= 400000;
+                    && request.resource.data.data.size() <= 400000
+                    && request.resource.data.updatedAt is int;
     }
 
     match /counters/global {
