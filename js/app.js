@@ -1,6 +1,6 @@
-import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm, strList, partList } from "./mission.js?v=63";
+import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm, strList, partList } from "./mission.js?v=64";
 
-import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile, sha256Hex, newSenderKey } from "./live.js?v=63";
+import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile, sha256Hex, newSenderKey } from "./live.js?v=64";
 const $ = (id) => document.getElementById(id);
 // escape user text before it goes into innerHTML
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g,
@@ -332,6 +332,7 @@ function missionLink(m) {
 let currentLive = null;
 let unsubTrack = null;
 let liveLinkCache = null;
+let liveLinkQueue = Promise.resolve();
 async function liveMissionLink(m) {
   // same unchanged form = same mission, so copy, share and quick-share
   // all hand out one link instead of creating a new mission each tap
@@ -339,14 +340,31 @@ async function liveMissionLink(m) {
   if (liveLinkCache?.key === key) {
     const cache = liveLinkCache;
     const url = await cache.promise;
-    if (cache.id && currentLive?.id !== cache.id) {
-      $("quickShare").hidden = false;
-      startTracking(cache.id);
+    if (cache.id) {
+      // a finished mission must not be handed out again: tracking only
+      // clears the cache while that mission is on screen, so check the
+      // cloud copy too when the sender has been tracking something else
+      const rec = currentLive?.id === cache.id ? currentLive
+        : await getLive(cache.id).catch(() => null);
+      const done = rec && (["complete", "failed", "declined", "cancelled", "expired"]
+        .includes(rec.status)
+        || (rec.status === "sent" && Date.now() - rec.createdAt > 24 * 3600 * 1000));
+      if (done) {
+        if (liveLinkCache === cache) liveLinkCache = null;
+        return liveMissionLink(m);
+      }
+      if (currentLive?.id !== cache.id) {
+        $("quickShare").hidden = false;
+        startTracking(cache.id);
+      }
     }
     return url;
   }
   const cache = { key, id: "", promise: null };
-  cache.promise = (async () => {
+  // creations run one at a time: editing the form and tapping copy
+  // again while the first link is still being made must not let the
+  // older mission finish last and steal tracking/history from the new one
+  cache.promise = liveLinkQueue.then(async () => {
     try {
       let record;
       try { record = await createLiveMission(m); }
@@ -370,7 +388,8 @@ async function liveMissionLink(m) {
       toast(lang === "bn" ? "লাইভ লিংক বানাতে সমস্যা, লম্বা লিংক দেওয়া হলো" : "Live link failed, long link used");
       return missionLink(m);
     }
-  })();
+  });
+  liveLinkQueue = cache.promise.catch(() => {});
   liveLinkCache = cache;
   return cache.promise;
 }
