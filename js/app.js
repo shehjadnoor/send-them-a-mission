@@ -1,6 +1,6 @@
-import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm, strList, partList } from "./mission.js?v=64";
+import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm, strList, partList } from "./mission.js?v=65";
 
-import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile, sha256Hex, newSenderKey } from "./live.js?v=64";
+import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile, sha256Hex, newSenderKey } from "./live.js?v=65";
 const $ = (id) => document.getElementById(id);
 // escape user text before it goes into innerHTML
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g,
@@ -1200,10 +1200,10 @@ function initReceiver(m, liveId = null, liveRecord = null) {
         save({ status: "running", deadline: record.deadline, startedAt: Date.now() });
         runTimer();
       } else if (record.status === "pending" && ["", "accepted", "running"].includes(prev)
-          && state?.status !== "pending") {
+          && !["pending", "complete", "failed", "declined", "cancelled"].includes(state?.status)) {
         showWaiting();
       } else if (record.status === "sent" && Date.now() - record.createdAt > 24 * 3600 * 1000
-          && !["running", "pending", "complete", "failed"].includes(state?.status)) {
+          && !["running", "pending", "complete", "failed", "declined", "cancelled"].includes(state?.status)) {
         showExpired();
       } else if (["declined", "failed"].includes(record.status)
           && !["failed", "declined", "complete"].includes(state?.status)) {
@@ -1300,11 +1300,21 @@ function initReceiver(m, liveId = null, liveRecord = null) {
     // declined/cancelled is not giving up: no XP loss, no gave-up trophy
     const logStatus = done ? "complete"
       : ["declined", "cancelled"].includes(liveStatus) ? liveStatus : "failed";
-    // reopened a finished link, just show the stamp
-    save({ status: logStatus, at: Date.now(), startedAt: state?.startedAt });
+    // reopened a finished link, just show the stamp. keep an offline
+    // move that never reached the cloud (decline/give-up tapped with
+    // no net): dropping it here on reopen meant the sender never saw
+    // it. keep the proof copy too, or the result card loses its photo
+    // on reopen, and keep the first finish time so the card elapsed
+    // time does not grow every time the link is opened again
+    const patch = state?.pendingPatch;
+    const keepPatch = patch && (!patch.status || patch.status === logStatus)
+      ? { pendingPatch: patch } : {};
+    const at = replay && state?.status === logStatus && state?.at ? state.at : Date.now();
+    save({ status: logStatus, at, startedAt: state?.startedAt,
+      proof: proofData.startsWith("data:") ? proofData : "", ...keepPatch });
     logReceived({ id: liveId || key, title: m.title, from: m.from,
       status: logStatus, difficulty: m.difficulty,
-      hearts: m.hearts, proof: proofData.startsWith("data:") ? proofData : "", at: Date.now() });
+      hearts: m.hearts, proof: proofData.startsWith("data:") ? proofData : "", at });
     // never send the plain proof here: give-up/timeout/decline would
     // overwrite the encrypted proof with a readable photo in the cloud
     if (!replay) syncLive({ status: liveStatus || (done ? "complete" : "failed"), proof: "" });
@@ -1345,10 +1355,10 @@ function initReceiver(m, liveId = null, liveRecord = null) {
     if (done && celebrate) { confetti(); ping("win"); }
     else if (!done && !replay && !["declined", "cancelled"].includes(liveStatus)) ping("fail");
   }
-  function showWaiting() {
+  function showWaiting(canResubmit = true) {
     clearInterval(tick);
     show("recvDone");
-    $("resubmitBtn").hidden = false;
+    $("resubmitBtn").hidden = !canResubmit;
     $("doneStamp").textContent = "⏳";
     $("doneStamp").classList.remove("failed");
     $("doneText").textContent = t("statusWaiting");
@@ -1391,6 +1401,9 @@ function initReceiver(m, liveId = null, liveRecord = null) {
 
   let acted = false;
   $("acceptBtn").onclick = () => {
+    // already accepted/finished elsewhere: tapping accept here would
+    // reset the clock, bump the played counter and wedge the screen
+    if (liveId && liveRecord && liveRecord.status !== "sent") return;
     if (acted) return; acted = true;
     $("acceptBtn").disabled = true; $("declineBtn").disabled = true;
     if (liveRecord?.status === "sent" && Date.now() - liveRecord.createdAt > 24 * 3600 * 1000) {
@@ -1418,6 +1431,7 @@ function initReceiver(m, liveId = null, liveRecord = null) {
     $("recvRunning").scrollIntoView({ behavior: "smooth", block: "start" });
   };
   $("declineBtn").onclick = () => {
+    if (liveId && liveRecord && liveRecord.status !== "sent") return;
     if (acted) return; acted = true;
     finish(false, t("declineText", m), true, "declined");
   };
@@ -1524,6 +1538,12 @@ function initReceiver(m, liveId = null, liveRecord = null) {
   else if (state?.status === "cancelled") finish(false, t("statusCancelled"), false, "cancelled", true);
   else if (state?.status === "expired") showExpired();
   else if (state?.status === "pending") showWaiting();
+  else if (liveRecord?.status === "sent"
+      && Date.now() - liveRecord.createdAt > 24 * 3600 * 1000) showExpired();
+  // no local state but the mission already moved on (accepted on
+  // another phone, waiting, finished): hold on a waiting stamp until
+  // the first poll puts the right screen up, no accept flash
+  else if (liveId && ["accepted", "pending", "complete", "failed", "declined", "cancelled"].includes(liveRecord?.status)) showWaiting(false);
   else show("recvActions");
 }
 
