@@ -1,10 +1,14 @@
-import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm, strList, partList } from "./mission.js?v=65";
+import { PRESETS, CATEGORIES, cleanMission, encodeMission, decodeMission, missionId, formatMinutes, bnDigits, dailyPreset, distanceKm, strList, partList } from "./mission.js?v=66";
 
-import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile, sha256Hex, newSenderKey } from "./live.js?v=65";
+import { liveMode, createLiveMission, updateLive, getLive, subscribeLive, bumpCounter, subscribeCounters, saveCloudProfile, loadCloudProfile, sha256Hex, newSenderKey } from "./live.js?v=66";
 const $ = (id) => document.getElementById(id);
 // escape user text before it goes into innerHTML
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g,
   (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+// a link holder can write any proof string to the cloud, so only a
+// real base64 image/video proof may ever be rendered or enlarged
+const safeProof = (v) => typeof v === "string"
+  && /^data:(image|video)\/[a-z0-9][a-z0-9.+-]*;base64,[a-z0-9+/=\s]+$/i.test(v) ? v : "";
 const stars = (n) => "★".repeat(n) + "☆".repeat(5 - n);
 const starsHtml = (n) => `<span class="on">${"★".repeat(n)}</span><span class="off">${"☆".repeat(5 - n)}</span>`;
 
@@ -209,6 +213,22 @@ function setLang(next, rerender = true) {
     if (trackId) {
       $("liveBadge").textContent = liveMode === "firebase" ? t("liveBadge") : t("demoBadge");
       $("trackHint").textContent = liveMode === "firebase" ? t("liveHint") : t("demoHint");
+      // polls only fire on cloud change, so redraw the tracking text
+      // here or it stays in the old language
+      if (currentLive?.id === trackId) {
+        $("tabTrack").textContent = t("tabTrack") + (currentLive.status === "pending" ? " ●" : "");
+        $("trackStatus").textContent =
+          currentLive.status === "sent" && currentLive.seenAt
+            ? t("statusSeen") : statusText(currentLive.status);
+        const reactions = strList(currentLive.reactions);
+        $("sentReactions").textContent = reactions.length
+          ? `${t("youSent")} ${reactions.join(" ")}` : "";
+        const note = currentLive.note === "punishment accepted" ? t("punishDone")
+          : (typeof currentLive.note === "string" ? currentLive.note : "");
+        $("trackNote").textContent = note ? `${t("trackNote")}: ${note}` : "";
+        $("trackParticipants").innerHTML = partList(currentLive.participants).map((p) =>
+          `<p class="participant">${esc(p.doneAt ? t("winner", p.name) : t("joined", p.name))}</p>`).join("");
+      }
     }
     if ($("recvHomeBtn")) $("recvHomeBtn").textContent = t("homeBtn");
     $("rejectNote").placeholder = t("rejectNotePh");
@@ -442,6 +462,8 @@ function renderHistory() {
 let trackTick = null;
 let trackId = "";
 let senderBusy = false;
+let reactUnsent = 0;
+let reactPendingId = "";
 function startTracking(id) {
   if (!/^[A-Za-z0-9]{8,24}$/.test(id || "")) { toast(t("linkFailed")); return; }
   trackId = id;
@@ -482,6 +504,17 @@ function startTracking(id) {
     if (liveLinkCache?.id === record.id &&
         ["complete", "failed", "declined", "cancelled", "expired"].includes(record.status)) {
       liveLinkCache = null;
+    }
+    // a poll fetched before a reaction landed must not revert the
+    // optimistic list, or the next tap sends without that reaction
+    if (currentLive?.id === record.id) {
+      const local = strList(currentLive.reactions);
+      const cloud = strList(record.reactions);
+      const cloudIsPrefix = cloud.length < local.length
+        && cloud.every((r, i) => r === local[i]);
+      if (cloudIsPrefix || (reactUnsent > 0 && reactPendingId === record.id)) {
+        record = { ...record, reactions: local };
+      }
     }
     currentLive = record;
     $("validateBox").hidden = record.status !== "pending";
@@ -534,15 +567,14 @@ function startTracking(id) {
       $("trackNote").hidden = !note;
     }
     // cloud proof is deleted after approval, fall back to the local copy;
-    // only ever render data: proofs, never a url a link holder planted
-    let proof = typeof record.proof === "string" && record.proof.startsWith("data:")
-      ? record.proof : "";
+    // only ever render a real base64 proof, never a string a link
+    // holder planted (it could break out of the enlarge window)
+    let proof = safeProof(record.proof);
     if (!proof && record.status === "complete") {
       try {
-        proof = JSON.parse(localStorage.getItem("stm-history") || "[]")
-          .find((x) => x.id === record.id)?.proof || "";
+        proof = safeProof(JSON.parse(localStorage.getItem("stm-history") || "[]")
+          .find((x) => x.id === record.id)?.proof);
       } catch { /* ignore */ }
-      if (!proof.startsWith("data:")) proof = "";
     }
     $("trackProofLabel").hidden = !proof;
     if (proof && proof.startsWith("data:video")) {
@@ -557,6 +589,17 @@ function startTracking(id) {
       `<p class="participant">${esc(p.doneAt ? t("winner", p.name) : t("joined", p.name))}</p>`).join("");
     clearInterval(trackTick);
     const clock = () => {
+      // polls only fire on cloud change, so crossing the 24h accept
+      // window while watching would leave "sent" up forever
+      if (record.status === "sent" && Date.now() - record.createdAt > 24 * 3600 * 1000
+          && trackId === id && currentLive?.id === id && currentLive.status === "sent") {
+        record = { ...record, status: "expired" };
+        currentLive = { ...currentLive, status: "expired" };
+        $("trackStatus").textContent = statusText("expired");
+        $("cancelBtn").hidden = true;
+        $("validateBox").hidden = true;
+        if (liveLinkCache?.id === id) liveLinkCache = null;
+      }
       if (record.status === "accepted" && record.deadline) {
         const left = Math.max(0, record.deadline - Date.now());
         const s = Math.floor(left / 1000);
@@ -691,13 +734,31 @@ function initCreator() {
     b.onclick = () => {
       if (!currentLive) return;
       const id = currentLive.id;
-      const reactions = [...strList(currentLive.reactions), b.dataset.react].slice(-30);
+      const mine = b.dataset.react;
+      const reactions = [...strList(currentLive.reactions), mine].slice(-30);
       currentLive = { ...currentLive, reactions };
+      $("sentReactions").textContent = `${t("youSent")} ${reactions.join(" ")}`;
+      reactUnsent++;
+      reactPendingId = id;
       reactQueue = reactQueue.then(async () => {
         try {
-          await updateLive(id, { reactions });
+          // send the newest list, so a failed tap dropped below is
+          // not resurrected by a later queued send
+          const latest = currentLive?.id === id
+            ? strList(currentLive.reactions) : reactions;
+          await updateLive(id, { reactions: latest });
           toast(t("reactionSent"));
-        } catch { toast(t("actionFailed")); }
+        } catch {
+          toast(t("actionFailed"));
+          if (currentLive?.id === id) {
+            const list = strList(currentLive.reactions);
+            const at = list.lastIndexOf(mine);
+            if (at >= 0) list.splice(at, 1);
+            currentLive = { ...currentLive, reactions: list };
+            $("sentReactions").textContent = list.length
+              ? `${t("youSent")} ${list.join(" ")}` : "";
+          }
+        } finally { reactUnsent--; }
       });
     };
   });
@@ -758,13 +819,12 @@ function initCreator() {
   };
   $("trackCardBtn").onclick = () => {
     if (!currentLive) return;
-    let proof = currentLive.proof?.startsWith("data:") ? currentLive.proof : "";
+    let proof = safeProof(currentLive.proof);
     if (!proof) {
       try {
-        proof = JSON.parse(localStorage.getItem("stm-history") || "[]")
-          .find((x) => x.id === currentLive.id)?.proof || "";
+        proof = safeProof(JSON.parse(localStorage.getItem("stm-history") || "[]")
+          .find((x) => x.id === currentLive.id)?.proof);
       } catch { /* ignore */ }
-      if (!proof.startsWith("data:")) proof = "";
     }
     downloadResultCard(currentLive.mission, currentLive.status === "complete", proof);
   };
@@ -820,9 +880,10 @@ function initCreator() {
   const senderFail = (err) =>
     toast(t(String(err?.message || "").includes("403") ? "actionKeyFailed" : "actionFailed"));
   $("approveBtn").onclick = async () => {
-    if (!currentLive || senderBusy) return;
+    if (!currentLive || senderBusy || currentLive.status !== "pending") return;
     senderBusy = true;
     $("approveBtn").disabled = true;
+    const approveId = currentLive.id;
     // approving deletes the cloud proof, so an encrypted one has to be
     // opened (and saved below) first; a fast tap before the tracking
     // decrypt lands, or the wrong browser, must not destroy it unseen
@@ -874,26 +935,57 @@ function initCreator() {
       return;
     }
     senderBusy = false;
+    // reflect it now: until the next poll the buttons would still
+    // look tappable and a second tap earns a misleading key error
+    if (currentLive?.id === approveId && currentLive.status === "pending") {
+      currentLive = { ...currentLive, status: "complete", proof: "", proofText: "" };
+      $("validateBox").hidden = true;
+      $("cancelBtn").hidden = true;
+      $("trackStatus").textContent = statusText("complete");
+      $("tabTrack").textContent = t("tabTrack");
+    }
     bumpCounter("completed");
     ping();
   };
   $("rejectBtn").onclick = async () => {
-    if (!currentLive || senderBusy) return;
+    if (!currentLive || senderBusy || currentLive.status !== "pending") return;
     senderBusy = true;
+    $("approveBtn").disabled = true;
+    const rejectId = currentLive.id;
+    const minutes = currentLive.mission.minutes;
+    const deadline = Date.now() + minutes * 60 * 1000;
     try {
       await senderAction(() => ({
-        status: "accepted", note: $("rejectNote").value.trim(),
-        deadline: Date.now() + currentLive.mission.minutes * 60 * 1000,
+        status: "accepted", note: $("rejectNote").value.trim(), deadline,
       }));
-    } catch (err) { senderBusy = false; senderFail(err); return; }
+    } catch (err) {
+      senderBusy = false;
+      $("approveBtn").disabled = false;
+      senderFail(err);
+      return;
+    }
     senderBusy = false;
+    if (currentLive?.id === rejectId && currentLive.status === "pending") {
+      currentLive = { ...currentLive, status: "accepted", deadline };
+      $("validateBox").hidden = true;
+      $("trackStatus").textContent = statusText("accepted");
+      $("tabTrack").textContent = t("tabTrack");
+    }
     ping("fail");
     $("rejectNote").value = "";
   };
   $("trackProof").onclick = () => {
-    if (!$("trackProof").src) return;
+    const src = safeProof($("trackProof").src);
+    if (!src) return;
     const w = window.open("");
-    if (w) w.document.write(`<title>Proof</title><body style="margin:0;background:#070b14;display:grid;place-items:center;min-height:100vh"><img src="${$("trackProof").src}" style="max-width:100%;max-height:100vh"></body>`);
+    if (!w) return;
+    // build with dom nodes, never string-interpolate the proof url
+    w.document.title = "Proof";
+    w.document.body.style.cssText = "margin:0;background:#070b14;display:grid;place-items:center;min-height:100vh";
+    const img = w.document.createElement("img");
+    img.src = src;
+    img.style.cssText = "max-width:100%;max-height:100vh";
+    w.document.body.appendChild(img);
   };
   $("revengeBtn").onclick = () => {
     if (!currentLive) return;
@@ -903,10 +995,19 @@ function initCreator() {
     toast(t("yourTurn", { from: mm.from, to: mm.to }));
   };
   $("cancelBtn").onclick = async () => {
-    if (!currentLive || senderBusy) return;
+    if (!currentLive || senderBusy
+        || ["complete", "failed", "declined", "cancelled", "expired"].includes(currentLive.status)) return;
     senderBusy = true;
+    const cancelId = currentLive.id;
     try {
       await senderAction(() => ({ status: "cancelled" }));
+      if (currentLive?.id === cancelId) {
+        currentLive = { ...currentLive, status: "cancelled" };
+        $("validateBox").hidden = true;
+        $("cancelBtn").hidden = true;
+        $("trackStatus").textContent = statusText("cancelled");
+        $("tabTrack").textContent = t("tabTrack");
+      }
     } catch (err) { senderFail(err); }
     senderBusy = false;
   };
